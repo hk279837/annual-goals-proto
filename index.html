@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FAF9F6">
+<title>Annual Goals</title>
+<style>
+:root{
+  --canvas:#FAF9F6;--sheet:#FFFFFF;--ink:#1A1918;--soft:#6B6761;--hair:#E9E6E0;
+  --sage:#7C9A82;--glacier:#7B97AE;--clay:#C48F85;--ochre:#C9A659;
+  --backdrop:#F2EFEA;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--backdrop);font-family:var(--font);color:var(--ink);display:flex;align-items:center;justify-content:center;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+input,textarea{font-family:inherit;color:inherit}
+.phone{--top:50px;position:relative;width:390px;height:844px;flex:none;background:var(--canvas);border-radius:48px;overflow:hidden;isolation:isolate;
+  box-shadow:0 0 0 7px #1A1918,0 0 0 8px #4A4743,0 34px 80px rgba(70,56,36,.22),0 8px 24px rgba(70,56,36,.12);display:flex;flex-direction:column}
+.island{position:absolute;top:11px;left:50%;width:104px;height:30px;margin-left:-52px;border-radius:20px;background:#1A1918;z-index:40;pointer-events:none}
+@media (max-width:480px){
+  body{display:block;background:var(--canvas)}
+  .phone{--top:max(env(safe-area-inset-top),14px);width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none;transform:none!important}
+  .island{display:none}
+}
+
+/* header */
+.top{position:relative;z-index:5;padding:var(--top) 14px 6px 24px;flex:none}
+.toprow{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.icons{display:flex;gap:0;margin-right:-2px}
+.ibtn{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;border-radius:50%;color:var(--ink)}
+.ibtn:active{background:rgba(26,25,24,.06)}
+.ibtn svg{width:24px;height:24px}
+.titlebtn{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin:0;padding:0 8px 0 0;background:none;border:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.025em;text-align:left;max-width:100%}
+.titlebtn .chev{width:22px;height:22px;flex:none;color:var(--soft);transition:transform .25s}
+.titlebtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.titlebtn .ttext{transition:opacity .18s}
+.titlebtn .ttext.swap{opacity:.2}
+.subtitle{margin:0 0 6px;font-size:15px;color:var(--soft);line-height:1.35}
+
+/* stage and bands */
+.stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain}
+.scroller::-webkit-scrollbar{display:none}
+#content{padding:6px 40px 140px 12px;will-change:transform,opacity}
+.ghost{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.ghost .gwrap{position:absolute;left:0;right:0}
+.band{position:relative;overflow:hidden;margin:0 0 14px;border-radius:18px;background:var(--tint)}
+.band::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3.5px;background:var(--p);z-index:3}
+.bandhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 14px 0 6px;background:var(--solid);border-radius:18px 18px 0 0}
+.pillarbtn{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 10px 0 12px;border:0;background:none;font-size:15px;font-weight:600;letter-spacing:.01em;border-radius:12px}
+.pdot{width:12px;height:12px;border-radius:50%;background:var(--p);flex:none}
+.nowdots{display:flex;gap:6px;align-items:center}
+.nd{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--p);background:transparent}
+.nd.on{background:var(--p)}
+.rowwrap{position:relative;overflow:hidden}
+.rowwrap+.rowwrap::after{content:"";position:absolute;left:18px;right:14px;top:0;height:1px;background:var(--hair);z-index:1}
+.row{position:relative;display:flex;align-items:center;background:var(--solid);min-height:56px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .28s cubic-bezier(.2,.9,.25,1)}
+.row.dragging{transition:none}
+.rowwrap:last-child .row{border-radius:0 0 18px 18px}
+.rowmain{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:56px;padding:9px 6px 9px 18px;border:0;background:none;text-align:left}
+.rdot{width:11px;height:11px;border-radius:50%;border:2px solid var(--p);flex:none;background:transparent}
+.rdot.on{background:var(--p)}
+.rtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rtitle{font-size:17px;line-height:1.28;font-weight:500;color:var(--ink)}
+.rsub{font-size:13px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.row.hollow .rtitle{color:rgba(26,25,24,.6)}
+.row.soft .rtitle{color:var(--soft);font-weight:400}
+.tick{width:52px;height:56px;border:0;background:none;display:grid;place-items:center;flex:none;padding:0}
+.tick .c{width:28px;height:28px;border-radius:50%;border:2px solid var(--p);display:grid;place-items:center;background:transparent;transition:background .2s}
+.tick .c svg{width:18px;height:18px;opacity:0;transition:opacity .15s}
+.tick.on .c{background:var(--p)}
+.tick.on .c svg{opacity:1}
+.tick.pop .c{animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{0%{transform:scale(.7)}55%{transform:scale(1.2)}100%{transform:scale(1)}}
+.swipebg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:14px;font-weight:600;color:var(--ink);background:var(--tint)}
+.swipebg span{opacity:0;transition:opacity .15s}
+.swipebg .l.show,.swipebg .r.show{opacity:1}
+.empty{padding:10px 18px 20px;font-size:15px;color:var(--soft);line-height:1.4}
+.flash{animation:flash 1.7s ease-out}
+@keyframes flash{0%,35%{background:rgba(26,25,24,.08)}100%{background:transparent}}
+.row.flash{animation:flashrow 1.7s ease-out}
+@keyframes flashrow{0%,35%{box-shadow:inset 0 0 0 100px rgba(26,25,24,.07)}100%{box-shadow:inset 0 0 0 100px rgba(26,25,24,0)}}
+
+/* rail */
+.rail{position:absolute;right:0;top:50%;height:232px;margin-top:-116px;width:40px;z-index:6;touch-action:none;cursor:pointer;outline:none}
+.rail .track{position:absolute;left:50%;top:14px;bottom:14px;width:2px;margin-left:-1px;background:var(--hair);border-radius:2px}
+.rail .stop{position:absolute;left:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#CFCAC1}
+.rail .stop.cur{background:#9B968D}
+.rail .thumb{position:absolute;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);opacity:.4;transition:top .32s cubic-bezier(.2,1.2,.3,1),opacity .2s,transform .2s}
+.rail.drag .thumb{transition:opacity .2s,transform .2s}
+.rail.active .thumb{opacity:.92;transform:scale(1.15)}
+.rail:focus-visible .thumb{opacity:.9}
+.rlabel{position:absolute;right:44px;transform:translateY(-50%);background:var(--ink);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s}
+.rail.active .rlabel{opacity:1}
+
+/* fab */
+.fab{position:absolute;right:20px;bottom:calc(max(env(safe-area-inset-bottom),0px) + 26px);width:58px;height:58px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;z-index:8;box-shadow:0 8px 22px rgba(26,25,24,.28);transition:transform .15s}
+.fab:active{transform:scale(.94)}
+.fab svg{width:26px;height:26px}
+
+/* layers */
+.layer{position:absolute;inset:0;z-index:20;pointer-events:none}
+.layer.open{pointer-events:auto}
+.scrim{position:absolute;inset:0;background:rgba(26,25,24,.3);opacity:0;transition:opacity .28s}
+.layer.open .scrim{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;background:var(--sheet);border-radius:20px 20px 0 0;display:flex;flex-direction:column;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.9,.25,1);box-shadow:0 -10px 40px rgba(26,25,24,.12);padding-bottom:max(env(safe-area-inset-bottom),12px)}
+.layer.open .sheet{transform:translateY(0)}
+.sheet.dragging{transition:none}
+.grab{flex:none;height:26px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab i{width:38px;height:5px;border-radius:3px;background:#DAD6CE}
+.sbody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 24px 18px;overscroll-behavior:contain}
+.shead .seyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.shead h2{margin:4px 0 4px;font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.015em}
+.shead p{margin:0 0 6px;font-size:15px;color:var(--soft);line-height:1.4}
+.btn{min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--ink);color:#fff;font-size:16px;font-weight:600}
+.btn.ghostbtn{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair)}
+.btn.quiet{background:none;color:var(--soft);font-weight:500}
+.btn[disabled]{opacity:.35}
+.btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btnrow .btn{flex:1;min-width:120px}
+.textbtn{min-height:48px;padding:0;border:0;background:none;font-size:16px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hair)}
+
+/* thread */
+.thread{position:relative;margin:14px 0 6px;padding:4px 0}
+.thread::before{content:"";position:absolute;left:11px;top:22px;bottom:22px;width:2px;background:var(--p);border-radius:2px}
+.tnode{position:relative;padding:2px 0 2px 38px}
+.tdot{position:absolute;left:5px;top:19px;width:14px;height:14px;border-radius:50%;border:2px solid var(--p);background:var(--sheet)}
+.tnode.has .tdot{background:var(--p)}
+.tnode.cur .tdot{left:3px;top:17px;width:18px;height:18px;background:var(--p);box-shadow:0 0 0 4px var(--solid)}
+.tbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-height:52px;padding:8px 6px 8px 0;border:0;background:none;text-align:left;justify-content:center}
+.tlab{font-size:12px;letter-spacing:.04em;color:var(--soft)}
+.ttxt{font-size:16px;line-height:1.3;color:var(--soft)}
+.tnode.cur .ttxt{font-size:18px;font-weight:600;color:var(--ink)}
+.tnode.down .ttxt{color:var(--ink)}
+.tnode.miss .ttxt{color:#9B968D}
+.tnode.miss .tbtn{cursor:default}
+.tctl{padding:0 0 10px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chip{min-height:48px;padding:0 4px;border-radius:14px;border:1px solid var(--hair);background:var(--sheet);font-size:14.5px;font-weight:500}
+.chip.on{background:var(--tint);border-color:var(--p);font-weight:600}
+.chips.two{grid-template-columns:repeat(2,1fr)}
+.whynote{margin:10px 2px 0;font-size:13.5px;line-height:1.4;color:var(--soft)}
+.inline{margin-top:10px;padding:14px;border-radius:14px;background:var(--canvas);border:1px solid var(--hair)}
+.inline label,.inline .q{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
+.field{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--hair);background:#fff;font-size:17px;outline:none}
+.field:focus{border-color:var(--soft)}
+textarea.field{padding:12px 14px;min-height:96px;resize:vertical;font-size:15px;line-height:1.4}
+.gap{margin:6px 0 4px 38px;padding:4px 0}
+.gap p{margin:0 0 2px;font-size:15px;color:var(--soft);line-height:1.4}
+.more{margin:2px 0 0 38px;font-size:14px;color:var(--soft);padding:4px 0}
+
+/* quick add */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.segopt{min-height:62px;padding:8px 12px;border-radius:14px;border:1px solid var(--hair);background:#fff;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.segopt b{font-size:16px;font-weight:600}
+.segopt span{font-size:13px;color:var(--soft)}
+.segopt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.flabel{margin:16px 0 6px;font-size:13px;font-weight:600;color:var(--soft);letter-spacing:.02em}
+.plist{max-height:208px;overflow-y:auto;border-radius:14px;border:1px solid var(--hair);background:#fff}
+.popt{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 14px;border:0;background:none;text-align:left;font-size:15.5px;line-height:1.3}
+.popt+.popt{border-top:1px solid var(--hair)}
+.popt .pdot{width:11px;height:11px}
+.popt .pdot.none{background:transparent;border:2px solid #B9B4AA}
+.popt .tx{flex:1;min-width:0}
+.popt .ck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--hair);flex:none;display:grid;place-items:center}
+.popt.on .ck{background:var(--ink);border-color:var(--ink)}
+.popt .ck svg{width:12px;height:12px;opacity:0}
+.popt.on .ck svg{opacity:1}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{min-height:48px;padding:0 14px;border-radius:999px;border:1px solid var(--hair);background:#fff;display:flex;align-items:center;gap:8px;font-size:15px}
+.pill.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.restlist{margin-top:12px;border-radius:14px;border:1px solid var(--hair);overflow:hidden}
+
+/* popover */
+.pop{position:absolute;inset:0;z-index:25;display:none}
+.pop.open{display:block}
+.pop .pscrim{position:absolute;inset:0;background:rgba(26,25,24,.08)}
+.pop .panel{position:absolute;background:#fff;border-radius:16px;box-shadow:0 14px 44px rgba(26,25,24,.2),0 0 0 1px var(--hair);min-width:250px;overflow:hidden;animation:pin .2s cubic-bezier(.2,.9,.25,1);transform-origin:top left}
+.pop .panel.right{transform-origin:top right}
+@keyframes pin{from{opacity:0;transform:scale(.94) translateY(-6px)}to{opacity:1;transform:none}}
+.pitem{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:6px 16px;border:0;background:none;text-align:left;font-size:16px}
+.pitem+.pitem{border-top:1px solid var(--hair)}
+.pitem .num{width:22px;height:22px;border-radius:50%;border:1.5px solid #CFCAC1;font-size:12px;font-weight:600;color:var(--soft);display:grid;place-items:center;flex:none}
+.pitem.on{font-weight:600}
+.pitem.on .num{background:var(--ink);border-color:var(--ink);color:#fff}
+.pitem .ptx{flex:1}
+.pitem .psub{display:block;font-size:12.5px;color:var(--soft);font-weight:400;margin-top:1px}
+
+/* past years */
+.past{position:absolute;inset:0;z-index:15;background:var(--canvas);transform:translateX(102%);transition:transform .4s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;box-shadow:-12px 0 30px rgba(26,25,24,.08)}
+.past.open{transform:none}
+.phead{flex:none;padding:var(--top) 14px 4px 8px}
+.backbtn{display:inline-flex;align-items:center;gap:2px;min-height:48px;padding:0 14px 0 4px;border:0;background:none;font-size:17px;color:var(--ink)}
+.backbtn svg{width:24px;height:24px}
+.pbody{flex:1;min-height:0;overflow-y:auto;padding:0 24px 60px;-webkit-overflow-scrolling:touch}
+.pbody h1{margin:2px 0 4px;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.025em}
+.pbody .open-line{margin:4px 0 20px;font-size:16px;line-height:1.45;color:var(--soft)}
+.yearblock{margin-bottom:34px}
+.yearblock+.yearblock{padding-top:22px;border-top:1px solid var(--hair)}
+.chapter{position:relative;margin:0 0 12px;padding:12px 16px 10px 20px;border-radius:18px;background:var(--tint)}
+.chapter::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--p)}
+.chapter .ch{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;min-height:32px}
+.chapter p{margin:4px 0 6px;font-size:16px;line-height:1.4}
+.slabel{margin:26px 0 8px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.evo{display:block;width:100%;min-height:56px;padding:12px 4px;border:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);background:none;text-align:left;font-size:16px;line-height:1.4}
+.evo .from{color:var(--soft)}
+.evo .became{display:block;font-size:13px;letter-spacing:.04em;color:var(--soft);margin:2px 0}
+.evo .go{display:block;font-size:13px;color:var(--soft);margin-top:4px}
+.grateful{font-size:18px;line-height:1.45;margin:0}
+.sample{font-size:13px;color:var(--soft);margin:0 0 6px}
+.quietline{margin:28px 0 0;font-size:14px;color:var(--soft);text-align:center;line-height:1.4}
+
+/* drawer */
+.card{background:var(--canvas);border:1px solid var(--hair);border-radius:16px;padding:16px;margin:14px 0}
+.card h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.card p{margin:0 0 10px;font-size:14.5px;line-height:1.45;color:var(--soft)}
+.card .step{margin:0 0 6px;color:var(--ink);font-size:14.5px}
+.msg{margin:10px 0 0;font-size:14.5px;line-height:1.45}
+.msg.soft{color:var(--soft)}
+.foot{text-align:center;padding:10px 0 4px}
+.foot p{margin:0 0 4px;font-size:14px;color:var(--soft)}
+.foot .reset{min-height:48px;padding:0 16px;border:0;background:none;font-size:13.5px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--hair)}
+.hidden{display:none!important}
+
+/* toast */
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,12px);max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:60;background:var(--ink);color:#fff;font-size:13.5px;line-height:1.3;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="island"></div>
+  <header class="top">
+    <div class="toprow">
+      <span class="eyebrow" id="eyebrow">2027</span>
+      <div class="icons">
+        <button class="ibtn" id="btnBook" aria-label="Past years">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 18.3 4 17.5v-12z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5-.7 1.5-1.5v-12z"/><path d="M7 8h2.5M7 11h2.5M15 8h2M15 11h2"/></svg>
+        </button>
+        <button class="ibtn" id="btnMore" aria-label="More" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="titlebtn" id="titleBtn" aria-haspopup="listbox" aria-expanded="false">
+      <span class="ttext" id="titleText">Working on now</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <p class="subtitle" id="subtitle"></p>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="scroller" id="scroller"><div id="content"></div></div>
+    <div class="ghost" id="ghost" aria-hidden="true"></div>
+    <div class="rail" id="rail" role="slider" tabindex="0" aria-label="Zoom level" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="5" aria-valuenow="5">
+      <div class="track"></div>
+      <div class="rlabel" id="rlabel"></div>
+      <div class="thumb" id="thumb"></div>
+    </div>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Add">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <section class="past" id="past" aria-label="Past years">
+    <div class="phead"><button class="backbtn" id="pastBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
+    <div class="pbody" id="pastBody"></div>
+  </section>
+
+  <div class="layer" id="layer"></div>
+  <div class="pop" id="pop"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var KEY = 'annual_goals_proto_v1';
+
+var SEED = {
+  "schemaVersion": 1,
+  "app": "annual-goals",
+  "seedName": "2027 starter plan",
+  "createdOn": "2026-12-23",
+  "currentYear": 2027,
+  "nowWindow": { "label": "Next 3 months", "quarter": "2027-Q1", "start": "2027-01-01", "end": "2027-03-31" },
+  "workingNowCap": 6,
+  "pillars": [
+    { "id": "body", "name": "Body", "colourToken": "sage", "whyItMatters": "A clear head and a body that wants to move. Everything else rests on this.", "fiveYearOutcomeId": "fy_body", "status": "active", "order": 1 },
+    { "id": "adventure", "name": "Adventure", "colourToken": "glacier", "whyItMatters": "Mountains, new places and a camera in my hand. This is where I feel most awake.", "fiveYearOutcomeId": "fy_adventure", "status": "active", "order": 2 },
+    { "id": "heart", "name": "Heart", "colourToken": "clay", "whyItMatters": "Real people and real time. Closeness comes from showing up, not from planning.", "fiveYearOutcomeId": "fy_heart", "status": "active", "order": 3 },
+    { "id": "craft_money", "name": "Craft & Money", "colourToken": "ochre", "whyItMatters": "Good work I am proud of, and enough calm around money to choose well.", "fiveYearOutcomeId": "fy_craft", "status": "active", "order": 4 }
+  ],
+  "valueGoals": [
+    { "id": "body_clear", "pillarId": "body", "title": "Live clear and clean", "status": "active" },
+    { "id": "body_move", "pillarId": "body", "title": "Move every day in ways I love", "status": "active" },
+    { "id": "adv_snow", "pillarId": "adventure", "title": "Keep learning on snow", "status": "active" },
+    { "id": "adv_world", "pillarId": "adventure", "title": "Explore with curiosity and a camera", "status": "active" },
+    { "id": "heart_love", "pillarId": "heart", "title": "Let someone in, unhurried", "status": "active" },
+    { "id": "heart_people", "pillarId": "heart", "title": "Show up for my people", "status": "active" },
+    { "id": "craft_ai", "pillarId": "craft_money", "title": "Keep my craft sharp", "status": "active" },
+    { "id": "craft_money", "pillarId": "craft_money", "title": "Stay calm about money and choose by feel", "status": "active" }
+  ],
+  "outcomes": [
+    { "id": "fy_body", "horizon": "fiveYear", "valueGoalId": "body_move", "parentId": null, "title": "Strong, clear and still moving in the ways I love, year after year.", "state": "going" },
+    { "id": "fy_adventure", "horizon": "fiveYear", "valueGoalId": "adv_snow", "parentId": null, "title": "Skiing at instructor level, speaking Spanish and using the van often.", "state": "going" },
+    { "id": "fy_heart", "horizon": "fiveYear", "valueGoalId": "heart_people", "parentId": null, "title": "Close to a partner, steady friends and family, and never too busy to show up.", "state": "going" },
+    { "id": "fy_craft", "horizon": "fiveYear", "valueGoalId": "craft_money", "parentId": null, "title": "Work I am proud of, a path chosen by feel and money that feels calm.", "state": "going" },
+
+    { "id": "y_sober", "horizon": "year", "valueGoalId": "body_clear", "parentId": "fy_body", "title": "Sober all of 2027", "state": "going" },
+    { "id": "y_ankle", "horizon": "year", "valueGoalId": "body_move", "parentId": "fy_body", "title": "Ankle rehab first, no rushing", "state": "going" },
+    { "id": "y_marathon", "horizon": "year", "valueGoalId": "body_move", "parentId": "fy_body", "title": "Copenhagen Marathon on 9 May, if cleared (or a half later)", "state": "going", "whenText": "9 May" },
+    { "id": "y_move", "horizon": "year", "valueGoalId": "body_move", "parentId": "fy_body", "title": "Move daily: run, ski, salsa", "state": "going" },
+    { "id": "y_ski", "horizon": "year", "valueGoalId": "adv_snow", "parentId": "fy_adventure", "title": "Ski from Feb to Apr in Innsbruck and Hintertux, BASI L1 (L2 decided in March)", "state": "going" },
+    { "id": "y_spain", "horizon": "year", "valueGoalId": "adv_world", "parentId": "fy_adventure", "title": "Spain: all in on Spanish, van for weekends", "state": "going" },
+    { "id": "y_camera", "horizon": "year", "valueGoalId": "adv_world", "parentId": "fy_adventure", "title": "Take the camera on every trip", "state": "going" },
+    { "id": "y_love", "horizon": "year", "valueGoalId": "heart_love", "parentId": "fy_heart", "title": "Let someone in, open and unhurried", "state": "going" },
+    { "id": "y_friends", "horizon": "year", "valueGoalId": "heart_people", "parentId": "fy_heart", "title": "See the same friends every week", "state": "going" },
+    { "id": "y_family", "horizon": "year", "valueGoalId": "heart_people", "parentId": "fy_heart", "title": "Proper time with family in England", "state": "going", "whenText": "July to August" },
+    { "id": "y_ai", "horizon": "year", "valueGoalId": "craft_ai", "parentId": "fy_craft", "title": "Keep AI skills sharp, 1 to 2 days a week", "state": "going" },
+    { "id": "y_physio", "horizon": "year", "valueGoalId": "craft_money", "parentId": "fy_craft", "title": "UK physio for Sept 2027: decide by feel", "state": "going", "whenText": "Decide by feel" },
+    { "id": "y_cash", "horizon": "year", "valueGoalId": "craft_money", "parentId": "fy_craft", "title": "Stay cash-calm all year", "state": "going" },
+
+    { "id": "q_ankle", "horizon": "quarter", "valueGoalId": "body_move", "parentId": "y_ankle", "title": "Ankle rehab, then the late-January check", "state": "going", "whenText": "Until late January" },
+    { "id": "q_sa", "horizon": "quarter", "valueGoalId": "adv_world", "parentId": "y_camera", "title": "South Africa trip, camera in hand", "state": "going", "whenText": "January to February" },
+    { "id": "q_ski", "horizon": "quarter", "valueGoalId": "adv_snow", "parentId": "y_ski", "title": "Start skiing in Innsbruck and build towards BASI L1", "state": "going", "whenText": "From February" },
+    { "id": "q_friends", "horizon": "quarter", "valueGoalId": "heart_people", "parentId": "y_friends", "title": "Same friends, every week", "state": "going" },
+    { "id": "q_cash", "horizon": "quarter", "valueGoalId": "craft_money", "parentId": "y_cash", "title": "A cash-calm rhythm that feels easy", "state": "going" },
+    { "id": "q_ai", "horizon": "quarter", "valueGoalId": "craft_ai", "parentId": "y_ai", "title": "AI skills, 1 to 2 days a week", "state": "going" }
+  ],
+  "active": [
+    { "id": "a_ankle", "kind": "project", "outcomeId": "q_ankle", "title": "Ankle rehab block", "state": "going", "whenText": "Until the late-January check", "note": "No rushing. The check decides what comes next." },
+    { "id": "a_sa", "kind": "project", "outcomeId": "q_sa", "title": "South Africa trip", "state": "going", "whenText": "January to February", "note": "Camera packed first." },
+    { "id": "a_ski", "kind": "project", "outcomeId": "q_ski", "title": "Innsbruck ski and BASI L1", "state": "paused", "whenText": "From February", "note": "Resting until the ankle check says yes." },
+    { "id": "a_friends", "kind": "habit", "outcomeId": "q_friends", "title": "See the same friends every week", "state": "going", "whenText": "Every week", "note": "" },
+    { "id": "a_cash", "kind": "habit", "outcomeId": "q_cash", "title": "Cash-calm rhythm", "state": "going", "whenText": "Easy and regular", "note": "" },
+    { "id": "a_ai", "kind": "habit", "outcomeId": "q_ai", "title": "AI craft days", "state": "going", "whenText": "1 to 2 days a week", "note": "" }
+  ],
+  "pastYears": [
+    {
+      "year": 2026,
+      "status": "archived",
+      "isSample": true,
+      "title": "A year of steady foundations",
+      "openingLine": "What I wrote down, what happened and what changed along the way.",
+      "chapters": [
+        { "pillarId": "body", "highlights": ["Learned to listen to my body.", "Wrote down what I want from movement."] },
+        { "pillarId": "adventure", "highlights": ["Kept the next trip in sight.", "Stayed curious about snow and Spain."] },
+        { "pillarId": "heart", "highlights": ["Kept my people close.", "Grateful for the friends who showed up."] },
+        { "pillarId": "craft_money", "highlights": ["Kept learning and kept money in view.", "Stayed open about the next path."] }
+      ],
+      "evolved": [
+        { "from": "Run the Copenhagen Marathon", "to": "Ankle first, then the marathon if cleared, or a half later", "becameOutcomeId": "y_marathon" }
+      ],
+      "grateful": "Grateful for steady friends, a body that heals and a plan that stays kind.",
+      "carriedInto": ["y_marathon", "y_friends"]
+    }
+  ]
+};
+
+var PIL = { sage: '#7C9A82', glacier: '#7B97AE', clay: '#C48F85', ochre: '#C9A659' };
+var TOKENS = ['sage', 'glacier', 'clay', 'ochre'];
+var CANVAS = [250, 249, 246];
+var STATES = ['going', 'done', 'evolved', 'paused'];
+var STATE_LABEL = { going: 'Going', done: 'Done', evolved: 'Evolved', paused: 'Paused' };
+var STATE_DESC = { going: 'Moving, at my pace.', done: 'Finished. Lovely.', evolved: 'It became something else.', paused: 'Resting for now. It will wait.' };
+
+var LV = [null,
+  { name: 'Why it matters', sub: 'The four things my life rests on.', why: 'Your pillars hold everything else up. Rest one if you need to. Nothing is ever deleted.', ph: 'What matters to me?' },
+  { name: "Where I'm heading", sub: 'Five years out, in my own words.', why: 'A picture of where this could be in five years.', ph: 'Where do I want to be in five years?' },
+  { name: 'This year', sub: '2027, as I wrote it down.', why: 'A finish line a stranger would recognise.', ph: 'What do I want this year?' },
+  { name: 'Next 3 months', sub: 'January to March, the part I can see clearly.', why: 'What deserves your attention first.', ph: 'What will I focus on first?' },
+  { name: 'Working on now', sub: 'A handful of things. That is plenty.', why: 'The few things you are really doing. Each one points back up to why.', ph: 'What am I working on?' }
+];
+
+var PROMPT_TEMPLATE =
+  'I am setting up my annual goals. Ask me up to eight short questions, one at a time, about what matters to me in four areas: Body, Adventure, Heart, and Craft & Money. Use plain, kind British English. Do not use dashes or emojis.\n\n' +
+  'When I say I am ready, reply with one JSON object only, with no other words, in exactly this shape: {shape}\n\n' +
+  'Rules: pillars use colourToken sage, glacier, clay or ochre. Each outcome has a horizon of fiveYear, year or quarter, and a state of going, done, evolved or paused. Each active item has a kind of project or habit. Keep at most six active items going. Only use what I told you. Do not invent anything.';
+
+var SHAPE = '{"schemaVersion":1,"pillars":[{"id":"","name":"","colourToken":"sage","whyItMatters":"","order":1}],' +
+  '"valueGoals":[{"id":"","pillarId":"","title":""}],' +
+  '"outcomes":[{"id":"","horizon":"fiveYear","valueGoalId":"","parentId":null,"title":"","state":"going"}],' +
+  '"active":[{"id":"","kind":"project","outcomeId":"","title":"","state":"going"}]}';
+
+/* ---------- helpers ---------- */
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+function tintA(h) { var c = hex2rgb(h); return 'rgba(' + c.join(',') + ',.12)'; }
+function tintSolid(h) { var c = hex2rgb(h); return 'rgb(' + c.map(function (v, i) { return Math.round(CANVAS[i] * 0.88 + v * 0.12); }).join(',') + ')'; }
+function uid() { return 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function reduceMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function arr(x) { return Array.isArray(x) ? x : []; }
+function plain(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+function str(x) { return typeof x === 'string' ? x.trim() : ''; }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+var ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- state ---------- */
+var S = load();
+var level = 5;
+var scale = 1;
+
+function freshState() { return { data: clone(SEED), ui: { nudged: false, lastParent: {}, lastPillar: null } }; }
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var s = JSON.parse(raw);
+      if (s && s.data && Array.isArray(s.data.pillars)) {
+        s.ui = s.ui || {};
+        s.ui.lastParent = s.ui.lastParent || {};
+        ['valueGoals', 'outcomes', 'active', 'pastYears'].forEach(function (k) { s.data[k] = arr(s.data[k]); });
+        return s;
+      }
+    }
+  } catch (e) { /* storage unavailable */ }
+  return freshState();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+function D() { return S.data; }
+function cap() { return D().workingNowCap || 6; }
+
+/* ---------- model ---------- */
+function ref(t, id) { return t + ':' + id; }
+function parseRef(r) { var i = r.indexOf(':'); return { t: r.slice(0, i), id: r.slice(i + 1) }; }
+function find(t, id) {
+  var d = D();
+  var list = t === 'p' ? d.pillars : t === 'v' ? d.valueGoals : t === 'o' ? d.outcomes : d.active;
+  for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+  return null;
+}
+function get(r) { var p = parseRef(r); return find(p.t, p.id); }
+function levelOf(r) {
+  var p = parseRef(r);
+  if (p.t === 'p') return 0;
+  if (p.t === 'v') return 1;
+  if (p.t === 'a') return 5;
+  var o = find('o', p.id);
+  return o.horizon === 'fiveYear' ? 2 : o.horizon === 'year' ? 3 : 4;
+}
+function titleOf(r) { var o = get(r); return o ? (o.title || o.name || '') : ''; }
+function parentRef(r) {
+  var p = parseRef(r), o = find(p.t, p.id);
+  if (!o) return null;
+  if (p.t === 'a') return o.outcomeId && find('o', o.outcomeId) ? ref('o', o.outcomeId) : null;
+  if (p.t === 'v') return o.pillarId && find('p', o.pillarId) ? ref('p', o.pillarId) : null;
+  if (p.t === 'o') {
+    if (o.horizon === 'fiveYear') return o.valueGoalId && find('v', o.valueGoalId) ? ref('v', o.valueGoalId) : null;
+    return o.parentId && find('o', o.parentId) ? ref('o', o.parentId) : null;
+  }
+  return null;
+}
+function pillarOf(r) {
+  var cur = r, g = 0, d = D();
+  while (cur && g++ < 14) {
+    var p = parseRef(cur);
+    if (p.t === 'p') return find('p', p.id) || d.pillars[0];
+    var o = find(p.t, p.id);
+    var up = parentRef(cur);
+    if (!up) {
+      if (o && o.pillarId && find('p', o.pillarId)) return find('p', o.pillarId);
+      if (o && o.valueGoalId) { var v = find('v', o.valueGoalId); if (v && find('p', v.pillarId)) return find('p', v.pillarId); }
+      return d.pillars[0];
+    }
+    cur = up;
+  }
+  return d.pillars[0];
+}
+function chain(r) {
+  var out = [null, null, null, null, null, null], cur = r, last = r, g = 0;
+  while (cur && g++ < 14) { out[levelOf(cur)] = cur; last = cur; cur = parentRef(cur); }
+  if (!out[1]) {
+    var o = get(last);
+    if (o && o.valueGoalId && find('v', o.valueGoalId)) out[1] = ref('v', o.valueGoalId);
+  }
+  out[0] = ref('p', pillarOf(r).id);
+  return out;
+}
+function kids(r) {
+  var p = parseRef(r), d = D(), out = [];
+  if (p.t === 'p') { d.valueGoals.forEach(function (v) { if (v.pillarId === p.id) out.push(ref('v', v.id)); }); }
+  else if (p.t === 'v') { d.outcomes.forEach(function (o) { if (o.horizon === 'fiveYear' && o.valueGoalId === p.id) out.push(ref('o', o.id)); }); }
+  else if (p.t === 'o') {
+    var me = find('o', p.id);
+    if (me.horizon === 'quarter') { d.active.forEach(function (a) { if (a.outcomeId === p.id) out.push(ref('a', a.id)); }); }
+    else { d.outcomes.forEach(function (x) { if (x.parentId === p.id) out.push(ref('o', x.id)); }); }
+  }
+  return out;
+}
+function leaves(r) {
+  var p = parseRef(r);
+  if (p.t === 'a') return [r];
+  if (p.t === 'p') {
+    return D().active.filter(function (a) { return pillarOf(ref('a', a.id)).id === p.id; }).map(function (a) { return ref('a', a.id); });
+  }
+  var out = [];
+  kids(r).forEach(function (k) { out = out.concat(leaves(k)); });
+  return out;
+}
+function filled(r) {
+  var o = get(r);
+  if (r.charAt(0) === 'a') return o.state === 'going' || o.state === 'done';
+  return leaves(r).some(function (x) { return get(x).state === 'going'; });
+}
+function goingCount() { return D().active.filter(function (a) { return a.state === 'going'; }).length; }
+function allAt(l) {
+  var d = D();
+  if (l === 1) return d.valueGoals.map(function (v) { return ref('v', v.id); });
+  if (l === 5) return d.active.map(function (a) { return ref('a', a.id); });
+  var h = ['', '', 'fiveYear', 'year', 'quarter'][l];
+  return d.outcomes.filter(function (o) { return o.horizon === h; }).map(function (o) { return ref('o', o.id); });
+}
+function gapTarget(r) {
+  var l = levelOf(r);
+  if (l >= 5) return null;
+  var kk = kids(r);
+  if (!kk.length) return { level: l + 1, parent: r };
+  for (var i = 0; i < kk.length; i++) { var t = gapTarget(kk[i]); if (t) return t; }
+  return null;
+}
+
+/* ---------- toast, haptic ---------- */
+var toastTimer = null;
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+}
+var hapEl = null;
+function haptic() {
+  try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* ignore */ }
+  try {
+    if (!hapEl) {
+      hapEl = document.createElement('label');
+      hapEl.style.cssText = 'position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden';
+      var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', '');
+      hapEl.appendChild(i); $('phone').appendChild(hapEl);
+    }
+    hapEl.click();
+  } catch (e) { /* ignore */ }
+}
+
+/* ---------- rendering ---------- */
+var scroller = $('scroller'), content = $('content'), ghostEl = $('ghost');
+var popPulse = null;
+
+function renderHeader() {
+  var tt = $('titleText');
+  if (tt.textContent !== LV[level].name) {
+    tt.textContent = LV[level].name;
+    tt.classList.add('swap'); requestAnimationFrame(function () { tt.classList.remove('swap'); });
+  }
+  $('subtitle').textContent = LV[level].sub;
+  $('eyebrow').textContent = String(D().currentYear || 2027);
+}
+function anchorFor(r, pillar) {
+  var up = parentRef(r);
+  var txt = pillar.name;
+  if (up && up.charAt(0) !== 'p') txt += ' · ' + titleOf(up);
+  return txt;
+}
+function buildRow(r, lvl, pillar) {
+  var o = get(r), st = o.state || 'going';
+  var fl = filled(r) && st !== 'evolved';
+  var wrap = el('div', 'rowwrap'); wrap.setAttribute('data-ref', r);
+  var isProj = lvl === 5 && o.kind === 'project';
+  var bgL, bgR;
+  if (isProj) {
+    var bg = el('div', 'swipebg');
+    bgL = el('span', 'l', 'Done'); bgR = el('span', 'r', 'Paused');
+    bg.appendChild(bgL); bg.appendChild(bgR); wrap.appendChild(bg);
+  }
+  var row = el('div', 'row');
+  if (st !== 'going') row.classList.add('soft');
+  else if (!fl) row.classList.add('hollow');
+  var main = el('button', 'rowmain'); main.type = 'button';
+  var dot = el('i', 'rdot' + (fl ? ' on' : ''));
+  var tx = el('span', 'rtxt');
+  tx.appendChild(el('span', 'rtitle', o.title || o.name));
+  var line2 = '';
+  if (st === 'evolved' && o.becameId) {
+    var nb = find(r.charAt(0), o.becameId);
+    line2 = 'Became: ' + (nb ? nb.title : '');
+  } else if (st === 'paused' && o.note) { line2 = o.note; }
+  else if (lvl >= 2) { line2 = anchorFor(r, pillar); }
+  if (line2) tx.appendChild(el('span', 'rsub', line2));
+  main.appendChild(dot); main.appendChild(tx);
+  row.appendChild(main);
+  main.addEventListener('click', function () { if (wrap._swiped) return; openThread(r); });
+  if (isProj) {
+    var tk = el('button', 'tick' + (st === 'done' ? ' on' : '')); tk.type = 'button';
+    tk.setAttribute('aria-label', st === 'done' ? 'Mark as going' : 'Mark as done');
+    tk.innerHTML = '<span class="c">' + ICON_CHECK + '</span>';
+    tk.addEventListener('click', function (e) { e.stopPropagation(); changeState(r, st === 'done' ? 'going' : 'done'); });
+    row.appendChild(tk);
+    attachSwipe(wrap, row, r, bgL, bgR);
+  }
+  wrap.appendChild(row);
+  return wrap;
+}
+function attachSwipe(wrap, row, r, bgL, bgR) {
+  var sx = 0, sy = 0, id = null, drag = false, dx = 0;
+  row.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (id !== null) { id = null; return; }
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; drag = false; dx = 0;
+  });
+  row.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== id) return;
+    var mx = (e.clientX - sx) / scale, my = (e.clientY - sy) / scale;
+    if (!drag) {
+      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.5) {
+        drag = true; row.classList.add('dragging');
+        try { row.setPointerCapture(id); } catch (err) { /* ignore */ }
+      } else return;
+    }
+    dx = mx;
+    var shown = Math.sign(dx) * Math.min(Math.abs(dx), 150);
+    row.style.transform = 'translateX(' + shown + 'px)';
+    bgL.classList.toggle('show', dx > 12); bgR.classList.toggle('show', dx < -12);
+  });
+  function end(e, cancelled) {
+    if (e.pointerId !== id) return;
+    var was = drag, d = dx; id = null; drag = false;
+    row.classList.remove('dragging'); row.style.transform = '';
+    bgL.classList.remove('show'); bgR.classList.remove('show');
+    if (was) {
+      wrap._swiped = true; setTimeout(function () { wrap._swiped = false; }, 350);
+      if (!cancelled) {
+        if (d > 88) changeState(r, 'done');
+        else if (d < -88) changeState(r, 'paused');
+      }
+    }
+  }
+  row.addEventListener('pointerup', function (e) { end(e, false); });
+  row.addEventListener('pointercancel', function (e) { end(e, true); });
+}
+function buildBand(p, items) {
+  var col = PIL[p.colourToken] || PIL.sage;
+  var band = el('section', 'band'); band.setAttribute('data-pid', p.id); band.setAttribute('data-ref', ref('p', p.id));
+  band.style.setProperty('--p', col); band.style.setProperty('--tint', tintA(col)); band.style.setProperty('--solid', tintSolid(col));
+  var head = el('div', 'bandhead');
+  var pb = el('button', 'pillarbtn'); pb.type = 'button';
+  pb.appendChild(el('i', 'pdot')); pb.appendChild(el('span', null, p.name));
+  pb.addEventListener('click', function () { openThread(ref('p', p.id)); });
+  head.appendChild(pb);
+  if (level <= 3) {
+    var nd = el('div', 'nowdots'); nd.setAttribute('aria-hidden', 'true');
+    leaves(ref('p', p.id)).forEach(function (a) {
+      var st = get(a).state;
+      if (st === 'going') nd.appendChild(el('i', 'nd on'));
+      else if (st === 'paused') nd.appendChild(el('i', 'nd'));
+    });
+    head.appendChild(nd);
+  }
+  band.appendChild(head);
+  if (!items.length) {
+    band.appendChild(el('div', 'empty', level === 5 ? 'Nothing active. A calm place to be.' : 'Nothing here yet. Add one thing you can picture clearly.'));
+  } else {
+    items.forEach(function (r) { band.appendChild(buildRow(r, level, p)); });
+  }
+  return band;
+}
+function renderBody() {
+  content.innerHTML = '';
+  var pillars = D().pillars.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+  var all = allAt(level);
+  pillars.forEach(function (p) {
+    var mine = all.filter(function (r) { return pillarOf(r).id === p.id; });
+    var live = mine.filter(function (r) { return get(r).state !== 'done'; });
+    var done = mine.filter(function (r) { return get(r).state === 'done'; });
+    content.appendChild(buildBand(p, live.concat(done)));
+  });
+}
+function renderRail() {
+  var rail = $('rail');
+  rail.setAttribute('aria-valuenow', String(level));
+  rail.setAttribute('aria-valuetext', LV[level].name);
+  if (!rail._built) {
+    for (var i = 1; i <= 5; i++) { var s = el('div', 'stop'); s.setAttribute('data-l', i); s.style.top = stopY(i) + 'px'; rail.appendChild(s); }
+    rail._built = true;
+  }
+  Array.prototype.forEach.call(rail.querySelectorAll('.stop'), function (s) { s.classList.toggle('cur', Number(s.getAttribute('data-l')) === level); });
+  if (!rail.classList.contains('drag')) $('thumb').style.top = stopY(level) + 'px';
+  $('rlabel').textContent = LV[level].name;
+  $('rlabel').style.top = stopY(level) + 'px';
+}
+function renderAll() { renderHeader(); renderBody(); renderRail(); }
+function rerenderKeepScroll() { var st = scroller.scrollTop; renderBody(); scroller.scrollTop = st; }
+
+/* ---------- zoom ---------- */
+var RT = 14, RL = 204;
+function stopY(l) { return RT + (l - 1) / 4 * RL; }
+
+function bandAt(y) {
+  var bands = content.querySelectorAll('.band'), found = null;
+  for (var i = 0; i < bands.length; i++) { var r = bands[i].getBoundingClientRect(); if (y >= r.top && y <= r.bottom) { found = bands[i]; break; } }
+  if (!found) {
+    var sr = scroller.getBoundingClientRect(), best = 1e9;
+    for (var j = 0; j < bands.length; j++) { var b = bands[j].getBoundingClientRect(); var dd = Math.abs(b.top - sr.top); if (dd < best) { best = dd; found = bands[j]; } }
+  }
+  return found;
+}
+function setLevel(n, opts) {
+  opts = opts || {};
+  n = clamp(n, 1, 5);
+  if (n === level) { if (opts.focusRef) focusItem(opts.focusRef); return; }
+  closePopover();
+  var dir = n > level ? 1 : -1;
+  var sr = scroller.getBoundingClientRect();
+  var fy = opts.focalY != null ? opts.focalY : sr.top + sr.height / 2;
+  var anchor = null;
+  if (!opts.focusRef && (opts.focalY != null || scroller.scrollTop > 20)) {
+    var b = bandAt(fy);
+    if (b) anchor = { pid: b.getAttribute('data-pid'), off: b.getBoundingClientRect().top - sr.top };
+  }
+  var oldTop = scroller.scrollTop;
+  var ghost = null;
+  try {
+    ghost = content.cloneNode(true); ghost.removeAttribute('id');
+    ghost.style.cssText = 'position:absolute;left:0;right:0;top:' + (-oldTop) + 'px';
+    ghostEl.innerHTML = ''; ghostEl.appendChild(ghost);
+  } catch (e) { ghost = null; }
+  level = n;
+  renderAll();
+  if (anchor) {
+    var nb = content.querySelector('.band[data-pid="' + anchor.pid + '"]');
+    if (nb) scroller.scrollTop += ((nb.getBoundingClientRect().top - sr.top) - anchor.off) / scale;
+  } else if (!opts.focusRef) { scroller.scrollTop = 0; }
+  playZoom(dir, fy, sr, !!ghost);
+  if (opts.focusRef) setTimeout(function () { focusItem(opts.focusRef); }, 60);
+  if (!opts.silent) haptic();
+}
+function playZoom(dir, fy, sr, hasGhost) {
+  if (!content.animate) { ghostEl.innerHTML = ''; return; }
+  var oy = (scroller.scrollTop + (fy - sr.top) / scale);
+  content.style.transformOrigin = '50% ' + oy + 'px';
+  ghostEl.style.transformOrigin = '50% ' + ((fy - sr.top) / scale) + 'px';
+  var enter, leave, dur = 280;
+  if (reduceMotion()) {
+    enter = [{ opacity: 0 }, { opacity: 1 }]; leave = [{ opacity: 1 }, { opacity: 0 }]; dur = 150;
+  } else {
+    enter = [{ opacity: 0, transform: 'scale(' + (dir > 0 ? 0.92 : 1.15) + ')' }, { opacity: 1, transform: 'scale(1)' }];
+    leave = [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(' + (dir > 0 ? 1.15 : 0.92) + ')' }];
+  }
+  content.animate(enter, { duration: dur, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (hasGhost) {
+    var a = ghostEl.animate(leave, { duration: Math.round(dur * 0.8), easing: 'ease-out', fill: 'forwards' });
+    var clear = function () { ghostEl.innerHTML = ''; try { a.cancel(); } catch (e) { /* ignore */ } };
+    a.onfinish = clear; setTimeout(clear, dur + 200);
+  }
+}
+function bump(dir) {
+  if (!content.animate || reduceMotion()) return;
+  content.style.transformOrigin = '50% 50%';
+  content.animate([{ transform: 'scale(1)' }, { transform: 'scale(' + (dir > 0 ? 1.025 : 0.975) + ')' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+}
+function stepLevel(dl, fy) {
+  var n = level + dl;
+  if (n < 1 || n > 5) { bump(dl); return; }
+  setLevel(n, { focalY: fy });
+}
+function focusItem(r) {
+  var node = content.querySelector('[data-ref="' + r + '"]');
+  if (!node) return;
+  var sr = scroller.getBoundingClientRect(), nr = node.getBoundingClientRect();
+  var target = scroller.scrollTop + ((nr.top - sr.top) - (sr.height / 2 - nr.height / 2)) / scale;
+  if (r.charAt(0) === 'p') target = scroller.scrollTop + (nr.top - sr.top) / scale - 4;
+  try { scroller.scrollTo({ top: Math.max(0, target), behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch (e) { scroller.scrollTop = Math.max(0, target); }
+  var tgt = r.charAt(0) === 'p' ? node.querySelector('.bandhead') : node.querySelector('.row');
+  if (tgt) { tgt.classList.remove('flash'); void tgt.offsetWidth; tgt.classList.add('flash'); setTimeout(function () { tgt.classList.remove('flash'); }, 1800); }
+}
+function goTo(r) {
+  var l = levelOf(r);
+  closeSheet();
+  setLevel(l === 0 ? 1 : l, { focusRef: r });
+}
+
+/* pinch: pointer events, touch events and trackpad wheel all feed one controller */
+var pin = { base: 0 };
+function pinchFeed(d, cy) {
+  if (!pin.base) { pin.base = d; return; }
+  var ratio = d / pin.base;
+  if (ratio > 1.28) { stepLevel(1, cy); pin.base = d; }
+  else if (ratio < 0.78) { stepLevel(-1, cy); pin.base = d; }
+}
+var ptrs = {};
+function ptrCount() { return Object.keys(ptrs).length; }
+function ptrPinch() {
+  var k = Object.keys(ptrs); if (k.length < 2) return;
+  var a = ptrs[k[0]], b = ptrs[k[1]];
+  pinchFeed(Math.hypot(a.x - b.x, a.y - b.y), (a.y + b.y) / 2);
+}
+var stage = $('stage');
+stage.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'mouse') return;
+  ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (ptrCount() === 2) pin.base = 0;
+});
+stage.addEventListener('pointermove', function (e) {
+  if (!ptrs[e.pointerId]) return;
+  ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (ptrCount() === 2) ptrPinch();
+});
+function ptrEnd(e) { delete ptrs[e.pointerId]; if (ptrCount() < 2) pin.base = 0; }
+stage.addEventListener('pointerup', ptrEnd);
+stage.addEventListener('pointercancel', ptrEnd);
+function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+stage.addEventListener('touchstart', function (e) { if (e.touches.length === 2) pin.base = 0; }, { passive: true });
+stage.addEventListener('touchmove', function (e) {
+  if (e.touches.length === 2) { e.preventDefault(); pinchFeed(touchDist(e.touches), (e.touches[0].clientY + e.touches[1].clientY) / 2); }
+}, { passive: false });
+stage.addEventListener('touchend', function (e) { if (e.touches.length < 2) pin.base = 0; }, { passive: true });
+var wheelAcc = 0, wheelLock = 0;
+stage.addEventListener('wheel', function (e) {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  var now = Date.now(); if (now < wheelLock) return;
+  wheelAcc += e.deltaY;
+  if (Math.abs(wheelAcc) > 30) { stepLevel(wheelAcc < 0 ? 1 : -1, e.clientY); wheelAcc = 0; wheelLock = now + 380; }
+}, { passive: false });
+
+/* rail */
+(function () {
+  var rail = $('rail'), thumb = $('thumb'), dragging = false, hideT = null;
+  function localY(e) { var r = rail.getBoundingClientRect(); return (e.clientY - r.top) / scale; }
+  function levelFromY(y) { return clamp(Math.round((y - RT) / RL * 4) + 1, 1, 5); }
+  function apply(e) {
+    var y = localY(e);
+    thumb.style.top = clamp(y, RT, RT + RL) + 'px';
+    var l = levelFromY(y);
+    $('rlabel').style.top = clamp(y, RT, RT + RL) + 'px';
+    if (l !== level) { setLevel(l, { silent: false }); $('rlabel').style.top = clamp(y, RT, RT + RL) + 'px'; }
+  }
+  rail.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragging = true; clearTimeout(hideT);
+    try { rail.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    rail.classList.add('active', 'drag');
+    apply(e); e.preventDefault();
+  });
+  rail.addEventListener('pointermove', function (e) { if (dragging) apply(e); });
+  function end() {
+    if (!dragging) return;
+    dragging = false; rail.classList.remove('drag');
+    thumb.style.top = stopY(level) + 'px';
+    $('rlabel').style.top = stopY(level) + 'px';
+    hideT = setTimeout(function () { rail.classList.remove('active'); }, 700);
+  }
+  rail.addEventListener('pointerup', end);
+  rail.addEventListener('pointercancel', end);
+  rail.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); stepLevel(-1); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); stepLevel(1); }
+  });
+})();
+function nudgeRail() {
+  if (S.ui.nudged) return;
+  S.ui.nudged = true; save();
+  if (reduceMotion()) return;
+  var thumb = $('thumb'), base = stopY(level);
+  setTimeout(function () {
+    if (!thumb.animate) return;
+    thumb.animate([{ transform: 'translateY(0)', opacity: .4 }, { transform: 'translateY(-46px)', opacity: .85, offset: .45 }, { transform: 'translateY(0)', opacity: .4 }], { duration: 1500, easing: 'cubic-bezier(.4,0,.2,1)' });
+  }, 900);
+}
+
+/* keyboard */
+document.addEventListener('keydown', function (e) {
+  var tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (e.key === 'Escape') {
+    if ($('pop').classList.contains('open')) { closePopover(); return; }
+    if ($('layer').classList.contains('open')) { closeSheet(); return; }
+    if ($('past').classList.contains('open')) { closePast(); return; }
+    return;
+  }
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if ($('layer').classList.contains('open') || $('past').classList.contains('open') || $('pop').classList.contains('open')) return;
+  if (document.activeElement === $('rail')) return;
+  if (e.key === 'ArrowUp') { e.preventDefault(); stepLevel(-1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); stepLevel(1); }
+});
+
+/* ---------- sheets ---------- */
+var layer = $('layer');
+function openSheet(build) {
+  layer.innerHTML = '';
+  var sc = el('div', 'scrim'), sh = el('div', 'sheet'), gr = el('div', 'grab'), body = el('div', 'sbody');
+  gr.appendChild(el('i'));
+  sh.appendChild(gr); sh.appendChild(body);
+  layer.appendChild(sc); layer.appendChild(sh);
+  sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  build(body, sh);
+  sc.addEventListener('click', closeSheet);
+  attachSheetDrag(sh, gr);
+  void sh.offsetHeight;
+  layer.classList.add('open');
+  return body;
+}
+function closeSheet() {
+  if (!layer.classList.contains('open')) return;
+  layer.classList.remove('open');
+  curThread = null;
+  setTimeout(function () { if (!layer.classList.contains('open')) layer.innerHTML = ''; }, 400);
+}
+function attachSheetDrag(sh, grab) {
+  var sy = 0, id = null, dy = 0;
+  grab.addEventListener('pointerdown', function (e) {
+    id = e.pointerId; sy = e.clientY; dy = 0; sh.classList.add('dragging');
+    try { grab.setPointerCapture(id); } catch (err) { /* ignore */ }
+  });
+  grab.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== id) return;
+    dy = Math.max(0, (e.clientY - sy) / scale); sh.style.transform = 'translateY(' + dy + 'px)';
+  });
+  function end(e) {
+    if (e.pointerId !== id) return;
+    id = null; sh.classList.remove('dragging'); sh.style.transform = '';
+    if (dy > 110) closeSheet();
+  }
+  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+}
+function sheetHead(parent, eyebrow, title, sub) {
+  var h = el('div', 'shead');
+  if (eyebrow) h.appendChild(el('div', 'seyebrow', eyebrow));
+  h.appendChild(el('h2', null, title));
+  if (sub) h.appendChild(el('p', null, sub));
+  parent.appendChild(h);
+}
+function mkBtn(text, cls, fn) { var b = el('button', 'btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
+
+/* popovers */
+var popEl = $('pop');
+function closePopover() { popEl.classList.remove('open'); popEl.innerHTML = ''; $('titleBtn').setAttribute('aria-expanded', 'false'); }
+function openPopover(build, pos, right) {
+  popEl.innerHTML = '';
+  var sc = el('div', 'pscrim'), panel = el('div', 'panel' + (right ? ' right' : ''));
+  for (var k in pos) { panel.style[k] = pos[k]; }
+  build(panel);
+  popEl.appendChild(sc); popEl.appendChild(panel);
+  sc.addEventListener('click', closePopover);
+  popEl.classList.add('open');
+}
+function openLevelPicker() {
+  if (popEl.classList.contains('open')) { closePopover(); return; }
+  $('titleBtn').setAttribute('aria-expanded', 'true');
+  var tb = $('titleBtn').getBoundingClientRect(), ph = $('phone').getBoundingClientRect();
+  openPopover(function (panel) {
+    panel.setAttribute('role', 'listbox');
+    for (var i = 1; i <= 5; i++) {
+      (function (i) {
+        var it = el('button', 'pitem' + (i === level ? ' on' : '')); it.type = 'button'; it.setAttribute('role', 'option');
+        it.appendChild(el('span', 'num', String(i)));
+        var t = el('span', 'ptx'); t.textContent = LV[i].name; it.appendChild(t);
+        it.addEventListener('click', function () { closePopover(); setLevel(i); });
+        panel.appendChild(it);
+      })(i);
+    }
+  }, { left: '20px', top: ((tb.bottom - ph.top) / scale + 4) + 'px' });
+}
+function openMoreMenu() {
+  if (popEl.classList.contains('open')) { closePopover(); return; }
+  var bb = $('btnMore').getBoundingClientRect(), ph = $('phone').getBoundingClientRect();
+  openPopover(function (panel) {
+    var a = el('button', 'pitem'); a.type = 'button'; a.appendChild(el('span', 'ptx', 'AI Setup and Local Backup'));
+    a.addEventListener('click', function () { closePopover(); openDrawer(); });
+    var b = el('button', 'pitem'); b.type = 'button'; b.appendChild(el('span', 'ptx', 'Move ' + D().currentYear + ' to Past years'));
+    b.addEventListener('click', function () { closePopover(); openMoveYear(); });
+    panel.appendChild(a); panel.appendChild(b);
+  }, { right: '14px', top: ((bb.bottom - ph.top) / scale + 2) + 'px' }, true);
+}
+
+/* ---------- state changes ---------- */
+var curThread = null;
+function changeState(r, st) {
+  var o = get(r), t = r.charAt(0);
+  if (!o || o.state === st) return;
+  if (st === 'going' && t === 'a' && goingCount() >= cap()) { fullPlate({ kind: 'resume', ref: r }); return; }
+  o.state = st;
+  if (t === 'v') o.status = st === 'paused' ? 'paused' : 'active';
+  save();
+  toast(st === 'done' ? 'Done. Grateful for that one.' : st === 'going' ? 'Back in motion.' : st === 'paused' ? 'Resting. It will wait for you.' : '');
+  rerenderKeepScroll();
+  if (st === 'done') {
+    var node = content.querySelector('[data-ref="' + r + '"] .tick');
+    if (node) { node.classList.add('pop'); }
+    haptic();
+  }
+  if (curThread && curThread.r === r) buildThread(curThread.body, r);
+}
+function evolveItem(r, title) {
+  var o = get(r), t = r.charAt(0), n;
+  var id = uid();
+  if (t === 'o') n = { id: id, horizon: o.horizon, valueGoalId: o.valueGoalId || null, parentId: o.parentId || null, title: title, state: 'going' };
+  else if (t === 'a') n = { id: id, kind: o.kind, outcomeId: o.outcomeId || null, title: title, state: 'going', whenText: '', note: '' };
+  else n = { id: id, pillarId: o.pillarId, title: title, status: 'active', state: 'going' };
+  if (o.pillarId && t !== 'v') n.pillarId = o.pillarId;
+  var list = t === 'o' ? D().outcomes : t === 'a' ? D().active : D().valueGoals;
+  list.push(n);
+  o.state = 'evolved'; o.becameId = id;
+  if (t === 'v') o.status = 'active';
+  save();
+  toast('Kept, and carried on as ' + title + '.');
+  closeSheet();
+  rerenderKeepScroll();
+}
+
+/* ---------- Thread ---------- */
+function openThread(r) {
+  openSheet(function (body) { curThread = { body: body, r: r }; buildThread(body, r); });
+  curThread = curThread || null;
+}
+function nodeBtn(lab, txt, jumpRef) {
+  var b = el('button', 'tbtn'); b.type = 'button';
+  b.appendChild(el('span', 'tlab', lab)); b.appendChild(el('span', 'ttxt', txt));
+  if (jumpRef) b.addEventListener('click', function () { goTo(jumpRef); });
+  return b;
+}
+function buildThread(body, r) {
+  body.innerHTML = '';
+  var o = get(r); if (!o) { closeSheet(); return; }
+  var lvl = levelOf(r), p = pillarOf(r), col = PIL[p.colourToken] || PIL.sage, ch = chain(r);
+  body.style.setProperty('--p', col); body.style.setProperty('--tint', tintA(col)); body.style.setProperty('--solid', tintSolid(col));
+  sheetHead(body, lvl === 0 ? '' : LV[lvl].name, o.title || o.name);
+  var th = el('div', 'thread');
+  var names = ['', 'Why it matters', "Where I'm heading", 'This year', 'Next 3 months', 'Working on now'];
+  for (var l = 0; l <= lvl; l++) {
+    var nr = ch[l], cur = l === lvl;
+    var nd = el('div', 'tnode' + (cur ? ' cur' : ' up') + (nr ? ' has' : ' miss'));
+    nd.appendChild(el('i', 'tdot'));
+    if (nr) {
+      var no = get(nr);
+      var lab = l === 0 ? 'Pillar' : names[l];
+      if (l === 0) lab = '';
+      var b = nodeBtn(lab, no.title || no.name, cur && false ? null : nr);
+      if (!lab) b.removeChild(b.firstChild);
+      nd.appendChild(b);
+    } else {
+      nd.appendChild(nodeBtn(names[l], 'Not linked yet', null));
+    }
+    th.appendChild(nd);
+    if (cur) {
+      var ctl = el('div', 'tctl'); ctl.id = 'tctl';
+      if (lvl > 0) buildChips(ctl, r, body);
+      else if (o.whyItMatters) { ctl.appendChild(el('p', 'whynote', o.whyItMatters)); }
+      ctl.appendChild(el('p', 'whynote', LV[Math.max(lvl, 1)].why));
+      if (lvl > 0 && (o.whenText || (lvl === 5 && o.note && o.state !== 'paused'))) {
+        var extra = [o.whenText, lvl === 5 && o.state !== 'paused' ? o.note : ''].filter(Boolean).join('. ');
+        ctl.appendChild(el('p', 'whynote', extra));
+      }
+      nd.appendChild(ctl);
+    }
+  }
+  if (lvl < 5) {
+    var lf = leaves(r).filter(function (x) { return get(x).state !== 'evolved'; });
+    if (!lf.length) {
+      var gap = el('div', 'gap');
+      gap.appendChild(el('p', null, 'Nothing is moving this yet. That is fine.'));
+      var cb = el('button', 'textbtn', 'Choose something'); cb.type = 'button';
+      cb.addEventListener('click', function () {
+        var tg = gapTarget(r) || { level: Math.min(5, lvl + 1), parent: r };
+        closeSheet();
+        if (tg.level !== level) setLevel(tg.level, { silent: true });
+        setTimeout(function () { openQuickAdd({ level: tg.level, parent: tg.parent }); }, 120);
+      });
+      gap.appendChild(cb); th.appendChild(gap);
+    } else {
+      lf.slice(0, 3).forEach(function (x) {
+        var d = el('div', 'tnode down has'); d.appendChild(el('i', 'tdot'));
+        d.appendChild(nodeBtn('Working on now', get(x).title, x)); th.appendChild(d);
+      });
+      if (lf.length > 3) th.appendChild(el('div', 'more', 'and ' + (lf.length - 3) + ' more'));
+    }
+  }
+  body.appendChild(th);
+}
+function buildChips(ctl, r, body) {
+  var o = get(r), t = r.charAt(0);
+  var isHabit = t === 'a' && o.kind === 'habit';
+  var chips = el('div', 'chips' + (isHabit ? ' three' : ''));
+  if (isHabit) chips.style.gridTemplateColumns = 'repeat(3,1fr)';
+  STATES.forEach(function (st) {
+    if (isHabit && st === 'done') return;
+    var c = el('button', 'chip' + (o.state === st ? ' on' : ''), STATE_LABEL[st]); c.type = 'button';
+    c.title = STATE_DESC[st]; c.setAttribute('aria-pressed', o.state === st ? 'true' : 'false');
+    c.addEventListener('click', function () { onChip(r, st, ctl, body); });
+    chips.appendChild(c);
+  });
+  ctl.appendChild(chips);
+}
+function onChip(r, st, ctl, body) {
+  var o = get(r), t = r.charAt(0);
+  if (st === 'evolved') { evolvePrompt(r, ctl); return; }
+  if (st === 'done' && t !== 'a' && o.state !== 'done') {
+    var going = leaves(r).filter(function (x) { return get(x).state === 'going'; });
+    if (going.length) { donePrompt(r, going, ctl); return; }
+  }
+  changeState(r, st);
+}
+function replaceInline(ctl, node) {
+  var old = ctl.querySelector('.inline'); if (old) old.remove();
+  ctl.insertBefore(node, ctl.querySelector('.whynote'));
+}
+function evolvePrompt(r, ctl) {
+  var box = el('div', 'inline');
+  var lab = el('label', null, 'What did it become?'); lab.setAttribute('for', 'evoIn');
+  var inp = el('input', 'field'); inp.id = 'evoIn'; inp.type = 'text'; inp.placeholder = 'A few words are enough.'; inp.maxLength = 140; inp.setAttribute('enterkeyhint', 'done');
+  var go = mkBtn('Keep both', null, function () {
+    var v = inp.value.trim(); if (!v) { inp.focus(); return; }
+    evolveItem(r, v);
+  });
+  go.style.marginTop = '10px'; go.style.width = '100%';
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); });
+  box.appendChild(lab); box.appendChild(inp); box.appendChild(go);
+  replaceInline(ctl, box);
+  setTimeout(function () { try { inp.focus(); } catch (e) { /* ignore */ } }, 80);
+}
+function donePrompt(r, going, ctl) {
+  var box = el('div', 'inline');
+  box.appendChild(el('div', 'q', 'Mark the thing behind it as Done too?'));
+  var row = el('div', 'btnrow'); row.style.marginTop = '0';
+  row.appendChild(mkBtn('Yes, tick it', null, function () {
+    going.forEach(function (x) { get(x).state = 'done'; });
+    get(r).state = 'done'; if (r.charAt(0) === 'v') get(r).status = 'active';
+    save(); toast('Done. Grateful for that one.'); rerenderKeepScroll(); haptic();
+    if (curThread) buildThread(curThread.body, r);
+  }));
+  row.appendChild(mkBtn('Leave it going', 'ghostbtn', function () {
+    get(r).state = 'done'; save(); toast('Done. Grateful for that one.'); rerenderKeepScroll();
+    if (curThread) buildThread(curThread.body, r);
+  }));
+  box.appendChild(row);
+  replaceInline(ctl, box);
+}
+
+/* ---------- Full plate ---------- */
+function fullPlate(pending) {
+  openSheet(function (body) {
+    sheetHead(body, '', 'That is a full plate.', 'Rest one to make room, or add this to Next 3 months.');
+    var row = el('div', 'btnrow');
+    var holder = el('div');
+    row.appendChild(mkBtn('Rest one', null, function () {
+      holder.innerHTML = '';
+      var list = el('div', 'restlist');
+      D().active.filter(function (a) { return a.state === 'going'; }).forEach(function (a) {
+        var pl = pillarOf(ref('a', a.id));
+        var b = el('button', 'popt'); b.type = 'button'; b.style.setProperty('--p', PIL[pl.colourToken]);
+        b.appendChild(el('i', 'pdot')); b.appendChild(el('span', 'tx', a.title));
+        b.addEventListener('click', function () {
+          a.state = 'paused'; save();
+          closeSheet();
+          if (pending.kind === 'add') { doAdd(pending.payload); }
+          else if (pending.kind === 'resume') { var o = get(pending.ref); o.state = 'going'; save(); toast('Back in motion.'); rerenderKeepScroll(); }
+          rerenderKeepScroll();
+        });
+        list.appendChild(b);
+      });
+      holder.appendChild(list);
+    }));
+    if (pending.kind === 'add') {
+      row.appendChild(mkBtn('Add to Next 3 months', 'ghostbtn', function () {
+        var pl = pending.payload, up = pl.parent ? parentRef(pl.parent) : null;
+        createItem(4, pl.title, up, pl.pillarId, null);
+        closeSheet(); toast('Added to Next 3 months.'); rerenderKeepScroll();
+      }));
+    }
+    body.appendChild(row);
+    body.appendChild(holder);
+    var nn = mkBtn('Not now', 'quiet', closeSheet); nn.style.width = '100%'; nn.style.marginTop = '6px';
+    body.appendChild(nn);
+  });
+}
+
+/* ---------- Quick add ---------- */
+function parentOptions(l) {
+  if (l === 1) return D().pillars.slice().sort(function (a, b) { return a.order - b.order; }).map(function (p) { return ref('p', p.id); });
+  var list = allAt(l - 1).filter(function (r) { return get(r).state !== 'evolved'; });
+  var order = {}; D().pillars.forEach(function (p) { order[p.id] = p.order || 0; });
+  list.sort(function (a, b) { return (order[pillarOf(a).id] || 0) - (order[pillarOf(b).id] || 0); });
+  return list;
+}
+function createItem(l, title, parent, pillarId, kind) {
+  var id = uid(), pr = parent ? parent : null, r;
+  if (l === 1) {
+    var pid = pr ? parseRef(pr).id : pillarId;
+    D().valueGoals.push({ id: id, pillarId: pid, title: title, status: 'active', state: 'going' }); r = ref('v', id);
+  } else if (l === 5) {
+    var a = { id: id, kind: kind || 'project', outcomeId: pr ? parseRef(pr).id : null, title: title, state: 'going', whenText: '', note: '' };
+    if (!pr) a.pillarId = pillarId;
+    D().active.push(a); r = ref('a', id);
+  } else {
+    var h = ['', '', 'fiveYear', 'year', 'quarter'][l];
+    var o = { id: id, horizon: h, valueGoalId: null, parentId: null, title: title, state: 'going' };
+    if (pr) {
+      var po = get(pr);
+      if (l === 2) o.valueGoalId = po.id; else { o.parentId = po.id; o.valueGoalId = po.valueGoalId || null; }
+    } else { o.pillarId = pillarId; }
+    D().outcomes.push(o); r = ref('o', id);
+  }
+  save();
+  return r;
+}
+function doAdd(pl) {
+  var r = createItem(pl.level, pl.title, pl.parent, pl.pillarId, pl.kind);
+  S.ui.lastParent[pl.level] = pl.parent || null;
+  if (pl.pillarId) S.ui.lastPillar = pl.pillarId;
+  save();
+  toast('Added to ' + LV[pl.level].name + '.');
+  if (pl.level !== level) setLevel(pl.level, { focusRef: r, silent: true });
+  else { rerenderKeepScroll(); setTimeout(function () { focusItem(r); }, 60); }
+}
+function openQuickAdd(opts) {
+  opts = opts || {};
+  var l = opts.level || level;
+  var opt = parentOptions(l);
+  var parent = opts.parent || null;
+  if (!parent) { var lp = S.ui.lastParent[l]; if (lp && opt.indexOf(lp) >= 0) parent = lp; }
+  var kind = 'project';
+  var pillarId = S.ui.lastPillar && find('p', S.ui.lastPillar) ? S.ui.lastPillar : D().pillars[0].id;
+  openSheet(function (body) {
+    sheetHead(body, '', 'Add to ' + LV[l].name);
+    var inp = el('input', 'field'); inp.type = 'text'; inp.placeholder = LV[l].ph; inp.maxLength = 140;
+    inp.setAttribute('aria-label', LV[l].ph); inp.setAttribute('enterkeyhint', 'done'); inp.style.marginTop = '10px';
+    body.appendChild(inp);
+    if (l === 5) {
+      var seg = el('div', 'seg');
+      [['project', 'Project', 'A project ends.'], ['habit', 'Habit', 'A habit carries on.']].forEach(function (x) {
+        var b = el('button', 'segopt' + (kind === x[0] ? ' on' : '')); b.type = 'button';
+        b.appendChild(el('b', null, x[1])); b.appendChild(el('span', null, x[2]));
+        b.addEventListener('click', function () {
+          kind = x[0];
+          Array.prototype.forEach.call(seg.children, function (c) { c.classList.remove('on'); }); b.classList.add('on');
+        });
+        seg.appendChild(b);
+      });
+      body.appendChild(seg);
+    }
+    body.appendChild(el('div', 'flabel', 'What does this help with?'));
+    var list = el('div', 'plist'), pillWrap = el('div');
+    function paint() {
+      list.innerHTML = '';
+      var items = [null].concat(opt);
+      items.forEach(function (r) {
+        var b = el('button', 'popt' + (parent === r ? ' on' : '')); b.type = 'button';
+        var dot = el('i', 'pdot' + (r ? '' : ' none'));
+        if (r) dot.style.setProperty('--p', PIL[pillarOf(r).colourToken]);
+        b.appendChild(dot);
+        b.appendChild(el('span', 'tx', r ? titleOf(r) : 'Choose later'));
+        var ck = el('span', 'ck'); ck.innerHTML = ICON_CHECK; b.appendChild(ck);
+        b.addEventListener('click', function () { parent = r; paint(); paintPillars(); });
+        list.appendChild(b);
+      });
+    }
+    function paintPillars() {
+      pillWrap.innerHTML = '';
+      if (parent) return;
+      pillWrap.appendChild(el('div', 'flabel', 'Which pillar?'));
+      var w = el('div', 'pills');
+      D().pillars.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (p) {
+        var b = el('button', 'pill' + (pillarId === p.id ? ' on' : '')); b.type = 'button';
+        var d = el('i', 'pdot'); d.style.setProperty('--p', PIL[p.colourToken]);
+        b.appendChild(d); b.appendChild(el('span', null, p.name));
+        b.addEventListener('click', function () { pillarId = p.id; paintPillars(); });
+        w.appendChild(b);
+      });
+      pillWrap.appendChild(w);
+    }
+    paint(); paintPillars();
+    body.appendChild(list); body.appendChild(pillWrap);
+    var row = el('div', 'btnrow');
+    var add = mkBtn('Add', null, function () {
+      var v = inp.value.trim();
+      if (!v) { inp.focus(); return; }
+      var pl = { level: l, title: v, parent: parent, pillarId: parent ? null : pillarId, kind: kind };
+      if (l === 5 && goingCount() >= cap()) { fullPlate({ kind: 'add', payload: pl }); return; }
+      closeSheet(); doAdd(pl);
+    });
+    var no = mkBtn('Not now', 'ghostbtn', closeSheet);
+    row.appendChild(no); row.appendChild(add);
+    body.appendChild(row);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') add.click(); });
+    setTimeout(function () { try { inp.focus(); } catch (e) { /* ignore */ } }, 380);
+  });
+}
+
+/* ---------- Past years ---------- */
+function openPast() {
+  var pb = $('pastBody'); pb.innerHTML = '';
+  var d = D();
+  var years = d.pastYears.slice().sort(function (a, b) { return b.year - a.year; });
+  var wrapTop = el('div', 'slabel', 'Past years'); wrapTop.style.marginTop = '0';
+  pb.appendChild(wrapTop);
+  years.forEach(function (y) {
+    var blk = el('div', 'yearblock');
+    blk.appendChild(el('div', 'eyebrow', String(y.year)));
+    blk.appendChild(el('h1', null, y.title));
+    blk.appendChild(el('p', 'open-line', y.openingLine || 'What I wrote down, what happened and what changed along the way.'));
+    if (y.isSample) blk.appendChild(el('p', 'sample', 'A first draft, for you to correct.'));
+    arr(y.chapters).forEach(function (c) {
+      var p = find('p', c.pillarId); if (!p) return;
+      var col = PIL[p.colourToken] || PIL.sage;
+      var ch = el('div', 'chapter'); ch.style.setProperty('--p', col); ch.style.setProperty('--tint', tintA(col));
+      var hd = el('div', 'ch'); hd.appendChild(el('i', 'pdot')); hd.appendChild(el('span', null, p.name)); ch.appendChild(hd);
+      arr(c.highlights).forEach(function (h) { ch.appendChild(el('p', null, h)); });
+      blk.appendChild(ch);
+    });
+    if (arr(y.evolved).length) {
+      blk.appendChild(el('div', 'slabel', 'What changed along the way'));
+      y.evolved.forEach(function (ev) {
+        var b = el('button', 'evo'); b.type = 'button';
+        b.appendChild(el('span', 'from', ev.from));
+        b.appendChild(el('span', 'became', 'became'));
+        b.appendChild(el('span', 'to', ev.to));
+        if (ev.becameOutcomeId && find('o', ev.becameOutcomeId)) {
+          b.appendChild(el('span', 'go', 'See it in ' + d.currentYear));
+          b.addEventListener('click', function () {
+            closePast();
+            setTimeout(function () {
+              var r = ref('o', ev.becameOutcomeId);
+              setLevel(3, { focusRef: r, silent: true });
+              setTimeout(function () { openThread(r); }, 420);
+            }, 120);
+          });
+        }
+        blk.appendChild(b);
+      });
+    }
+    if (y.grateful) {
+      blk.appendChild(el('div', 'slabel', 'Grateful for'));
+      blk.appendChild(el('p', 'grateful', y.grateful));
+    }
+    pb.appendChild(blk);
+  });
+  if (!d.pastYears.some(function (y) { return y.year === d.currentYear; })) {
+    pb.appendChild(el('p', 'quietline', 'Your next past year appears when you move ' + d.currentYear + ' here.'));
+  }
+  pb.scrollTop = 0;
+  $('past').classList.add('open');
+}
+function closePast() { $('past').classList.remove('open'); }
+(function () {
+  var p = $('past'), sx = 0, id = null, dx = 0;
+  p.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse') return;
+    var r = p.getBoundingClientRect();
+    if ((e.clientX - r.left) / scale < 26) { id = e.pointerId; sx = e.clientX; dx = 0; p.style.transition = 'none'; }
+  });
+  p.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== id) return;
+    dx = Math.max(0, (e.clientX - sx) / scale); p.style.transform = 'translateX(' + dx + 'px)';
+  });
+  function end(e) {
+    if (e.pointerId !== id) return;
+    id = null; p.style.transition = ''; p.style.transform = '';
+    if (dx > 90) closePast();
+  }
+  p.addEventListener('pointerup', end); p.addEventListener('pointercancel', end);
+})();
+function openMoveYear() {
+  openSheet(function (body) {
+    var y = D().currentYear;
+    sheetHead(body, '', 'Move ' + y + ' to Past years', 'Everything stays exactly as it is. You can open it any time.');
+    var row = el('div', 'btnrow');
+    row.appendChild(mkBtn('Not yet', 'ghostbtn', closeSheet));
+    row.appendChild(mkBtn('Move it', null, function () {
+      var d = D();
+      if (!d.pastYears.some(function (x) { return x.year === y; })) {
+        var chapters = d.pillars.map(function (p) {
+          var hl = d.outcomes.filter(function (o) { return o.horizon === 'year' && pillarOf(ref('o', o.id)).id === p.id && (o.state === 'done' || o.state === 'evolved'); }).slice(0, 3).map(function (o) { return o.title; });
+          if (!hl.length) hl = ['Kept going, at my own pace.'];
+          return { pillarId: p.id, highlights: hl };
+        });
+        var evo = d.outcomes.filter(function (o) { return o.state === 'evolved' && o.becameId; }).map(function (o) {
+          var nb = find('o', o.becameId);
+          return { from: o.title, to: nb ? nb.title : '', becameOutcomeId: o.becameId };
+        });
+        d.pastYears.push({ year: y, status: 'archived', isSample: false, title: String(y) + ', as I lived it', openingLine: 'What I wrote down, what happened and what changed along the way.', chapters: chapters, evolved: evo, grateful: 'Grateful for the year, just as it was.', carriedInto: [] });
+        save();
+      }
+      closeSheet(); toast('Moved to Past years.');
+    }));
+    body.appendChild(row);
+  });
+}
+
+/* ---------- Import and backup ---------- */
+function parsePlanText(t) {
+  t = String(t || '').trim();
+  var fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  var a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) return null;
+  try { var o = JSON.parse(t.slice(a, b + 1)); return plain(o) ? o : null; } catch (e) { return null; }
+}
+function cleanPlan(o) {
+  var out = { pillars: [], valueGoals: [], outcomes: [], active: [], pastYears: [] }, seen = {};
+  function once(k, id) { var key = k + ':' + id; if (seen[key]) return false; seen[key] = true; return true; }
+  arr(o.pillars).forEach(function (p, i) {
+    if (!plain(p)) return;
+    var id = str(p.id), name = str(p.name);
+    if (!id || !name || !once('p', id)) return;
+    out.pillars.push({ id: id, name: name, colourToken: PIL[p.colourToken] ? p.colourToken : TOKENS[i % 4], whyItMatters: str(p.whyItMatters), fiveYearOutcomeId: str(p.fiveYearOutcomeId) || null, status: 'active', order: Number(p.order) || (D().pillars.length + i + 1) });
+  });
+  arr(o.valueGoals).forEach(function (v) {
+    if (!plain(v)) return;
+    var id = str(v.id), title = str(v.title), pid = str(v.pillarId);
+    if (!id || !title || !pid || !once('v', id)) return;
+    out.valueGoals.push({ id: id, pillarId: pid, title: title, status: 'active', state: STATES.indexOf(v.state) >= 0 ? v.state : 'going' });
+  });
+  arr(o.outcomes).forEach(function (x) {
+    if (!plain(x)) return;
+    var id = str(x.id), title = str(x.title);
+    if (!id || !title || ['fiveYear', 'year', 'quarter'].indexOf(x.horizon) < 0 || !once('o', id)) return;
+    var n = { id: id, horizon: x.horizon, valueGoalId: str(x.valueGoalId) || null, parentId: str(x.parentId) || null, title: title, state: STATES.indexOf(x.state) >= 0 ? x.state : 'going' };
+    if (str(x.whenText)) n.whenText = str(x.whenText);
+    if (str(x.note)) n.note = str(x.note);
+    if (str(x.becameId)) n.becameId = str(x.becameId);
+    out.outcomes.push(n);
+  });
+  arr(o.active).forEach(function (a) {
+    if (!plain(a)) return;
+    var id = str(a.id), title = str(a.title);
+    if (!id || !title || !once('a', id)) return;
+    out.active.push({ id: id, kind: a.kind === 'habit' ? 'habit' : 'project', outcomeId: str(a.outcomeId) || null, title: title, state: STATES.indexOf(a.state) >= 0 ? a.state : 'going', whenText: str(a.whenText), note: str(a.note), becameId: str(a.becameId) || undefined });
+  });
+  arr(o.pastYears).forEach(function (y) {
+    if (!plain(y) || !Number(y.year) || !str(y.title)) return;
+    out.pastYears.push({ year: Number(y.year), status: 'archived', isSample: !!y.isSample, title: str(y.title), openingLine: str(y.openingLine), chapters: arr(y.chapters).filter(plain), evolved: arr(y.evolved).filter(plain), grateful: str(y.grateful), carriedInto: arr(y.carriedInto) });
+  });
+  return out;
+}
+function planCounts(c) {
+  var d = D();
+  var skipped = 0;
+  c.pillars.forEach(function (x) { if (find('p', x.id)) skipped++; });
+  c.valueGoals.forEach(function (x) { if (find('v', x.id)) skipped++; });
+  c.outcomes.forEach(function (x) { if (find('o', x.id)) skipped++; });
+  c.active.forEach(function (x) { if (find('a', x.id)) skipped++; });
+  c.pastYears.forEach(function (x) { if (d.pastYears.some(function (y) { return y.year === x.year; })) skipped++; });
+  return {
+    total: c.pillars.length + c.valueGoals.length + c.outcomes.length + c.active.length,
+    pillars: c.pillars.length, goals: c.outcomes.length, active: c.active.length, skipped: skipped
+  };
+}
+function mergePlan(c) {
+  var d = D(), added = 0, skipped = 0, trimmed = false;
+  function addAll(list, t, items) {
+    items.forEach(function (x) { if (find(t, x.id)) skipped++; else { list.push(x); added++; } });
+  }
+  addAll(d.pillars, 'p', c.pillars);
+  var pids = {}; d.pillars.forEach(function (p) { pids[p.id] = 1; });
+  addAll(d.valueGoals, 'v', c.valueGoals.filter(function (v) { return pids[v.pillarId] || find('p', v.pillarId); }));
+  var newO = [];
+  c.outcomes.forEach(function (x) { if (find('o', x.id)) skipped++; else { d.outcomes.push(x); newO.push(x); added++; } });
+  newO.forEach(function (x) {
+    if (x.valueGoalId && !find('v', x.valueGoalId)) x.valueGoalId = null;
+    if (x.parentId && !find('o', x.parentId)) x.parentId = null;
+    if (!x.parentId && !x.valueGoalId) x.pillarId = d.pillars[0] ? d.pillars[0].id : null;
+  });
+  var newA = [];
+  c.active.forEach(function (x) { if (find('a', x.id)) skipped++; else { d.active.push(x); newA.push(x); added++; } });
+  newA.forEach(function (x) {
+    if (x.outcomeId && !find('o', x.outcomeId)) x.outcomeId = null;
+    if (!x.outcomeId) x.pillarId = d.pillars[0] ? d.pillars[0].id : null;
+    if (x.becameId === undefined) delete x.becameId;
+  });
+  newA.forEach(function (x) { if (x.state === 'going' && goingCount() > cap()) { x.state = 'paused'; trimmed = true; } });
+  c.pastYears.forEach(function (y) { if (d.pastYears.some(function (z) { return z.year === y.year; })) skipped++; else { d.pastYears.push(y); added++; } });
+  save(); renderAll();
+  return { added: added, skipped: skipped, trimmed: trimmed };
+}
+function mergeText(res) {
+  var t = res.added ? 'Added ' + plural(res.added, 'new thing', 'new things') + '.' : 'Nothing new to add.';
+  if (res.skipped) t += ' ' + res.skipped + ' already here, so I left them alone.';
+  if (res.trimmed) t += ' A few were set to Paused to keep your plate light.';
+  return t;
+}
+function download(name, text, mime) {
+  var b = new Blob([text], { type: mime });
+  var u = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 1500);
+}
+function backupJSON() {
+  var o = clone(D()); o.app = 'annual-goals'; o.schemaVersion = 1; o.savedOn = new Date().toISOString().slice(0, 10);
+  return JSON.stringify(o, null, 2);
+}
+function backupMarkdown() {
+  var d = D(), lines = ['# Annual goals ' + d.currentYear, ''];
+  function st(o) { return o.state && o.state !== 'going' ? ' (' + STATE_LABEL[o.state] + ')' : ''; }
+  d.pillars.slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (p) {
+    lines.push('## ' + p.name, '');
+    if (p.whyItMatters) lines.push(p.whyItMatters, '');
+    for (var l = 1; l <= 5; l++) {
+      var its = allAt(l).filter(function (r) { return pillarOf(r).id === p.id; });
+      if (!its.length) continue;
+      lines.push('### ' + LV[l].name, '');
+      its.forEach(function (r) {
+        var o = get(r), up = parentRef(r);
+        lines.push('- ' + o.title + st(o) + (o.whenText ? ', ' + o.whenText : '') + (up && up.charAt(0) !== 'p' ? ' (under: ' + titleOf(up) + ')' : ''));
+      });
+      lines.push('');
+    }
+  });
+  if (d.pastYears.length) {
+    lines.push('## Past years', '');
+    d.pastYears.forEach(function (y) {
+      lines.push('### ' + y.year + ': ' + y.title, '');
+      arr(y.chapters).forEach(function (c) { var p = find('p', c.pillarId); if (p) lines.push('- ' + p.name + ': ' + arr(c.highlights).join(' ')); });
+      arr(y.evolved).forEach(function (e) { lines.push('- ' + e.from + ' became ' + e.to); });
+      if (y.grateful) lines.push('', y.grateful);
+      lines.push('');
+    });
+  }
+  return lines.join('\n');
+}
+function readFile(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () { cb(String(fr.result || '')); };
+  fr.onerror = function () { cb(null); };
+  fr.readAsText(file);
+}
+function copyText(t) {
+  function fb() {
+    var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;left:0;top:0'; document.body.appendChild(ta);
+    ta.focus(); ta.select(); try { ta.setSelectionRange(0, 99999); } catch (e) { /* ignore */ }
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove(); return ok;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fb(); });
+  }
+  return Promise.resolve(fb());
+}
+function openDrawer() {
+  openSheet(function (body) {
+    sheetHead(body, '', 'AI Setup and Local Backup', 'Everything stays on this phone.');
+
+    /* card 1 */
+    var c1 = el('div', 'card');
+    c1.appendChild(el('h3', null, 'Start from a prepared plan'));
+    c1.appendChild(el('p', null, 'Open a plan file that was prepared for you. Nothing is sent anywhere.'));
+    var f1 = el('input'); f1.type = 'file'; f1.accept = '.json,application/json'; f1.className = 'hidden';
+    var pick = mkBtn('Choose file', 'ghostbtn', function () { f1.click(); }); pick.style.width = '100%';
+    var m1 = el('p', 'msg'), r1 = el('div', 'btnrow hidden'), pending1 = null;
+    var add1 = mkBtn('Add to my plan', null, function () {
+      if (!pending1) return;
+      var res = mergePlan(pending1); pending1 = null; r1.classList.add('hidden');
+      m1.textContent = mergeText(res); m1.className = 'msg';
+    });
+    var no1 = mkBtn('Not now', 'ghostbtn', function () { pending1 = null; r1.classList.add('hidden'); m1.textContent = ''; f1.value = ''; });
+    r1.appendChild(no1); r1.appendChild(add1);
+    f1.addEventListener('change', function () {
+      var f = f1.files && f1.files[0]; if (!f) return;
+      readFile(f, function (txt) {
+        var o = txt == null ? null : parsePlanText(txt);
+        var c = o ? cleanPlan(o) : null, n = c ? planCounts(c) : null;
+        if (!n || !n.total) { pending1 = null; r1.classList.add('hidden'); m1.className = 'msg'; m1.textContent = 'That did not look quite right. Nothing was changed.'; return; }
+        pending1 = c; m1.className = 'msg soft';
+        m1.textContent = 'Found ' + plural(n.pillars, 'pillar', 'pillars') + ', ' + plural(n.goals, 'goal', 'goals') + ' and ' + plural(n.active, 'thing', 'things') + ' you are working on.';
+        r1.classList.remove('hidden');
+      });
+    });
+    c1.appendChild(f1); c1.appendChild(pick); c1.appendChild(m1); c1.appendChild(r1);
+    body.appendChild(c1);
+
+    /* card 2 */
+    var c2 = el('div', 'card');
+    c2.appendChild(el('h3', null, 'Bring your plan from ChatGPT or Claude'));
+    ['1. Copy this prompt.', '2. Paste it into ChatGPT or Claude and answer a few questions.', '3. Paste the result here.'].forEach(function (s) { c2.appendChild(el('p', 'step', s)); });
+    var copy = mkBtn('Copy prompt', 'ghostbtn'); copy.style.width = '100%';
+    var cm = el('p', 'msg soft'), shown = el('textarea', 'field hidden'); shown.readOnly = true; shown.style.marginTop = '8px';
+    copy.addEventListener('click', function () {
+      var text = PROMPT_TEMPLATE.replace('{shape}', SHAPE);
+      copyText(text).then(function (ok) {
+        if (ok) { copy.textContent = 'Copied'; cm.className = 'msg soft'; cm.textContent = 'Copied. Now paste it into ChatGPT or Claude.'; shown.classList.add('hidden'); setTimeout(function () { copy.textContent = 'Copy prompt'; }, 2200); }
+        else { cm.className = 'msg soft'; cm.textContent = 'Could not copy automatically. Select the text below and copy it.'; shown.value = text; shown.classList.remove('hidden'); shown.focus(); shown.select(); }
+      });
+    });
+    var ta = el('textarea', 'field'); ta.placeholder = 'Paste the result here'; ta.style.marginTop = '12px'; ta.setAttribute('aria-label', 'Paste the result here');
+    var check = mkBtn('Check it', null); check.style.width = '100%'; check.style.marginTop = '10px';
+    var m2 = el('p', 'msg'), n2 = el('p', 'msg soft'), r2 = el('div', 'btnrow hidden'), pending2 = null;
+    var add2 = mkBtn('Add to my plan', null, function () {
+      if (!pending2) return;
+      var res = mergePlan(pending2); pending2 = null; r2.classList.add('hidden');
+      m2.textContent = mergeText(res); n2.textContent = '';
+    });
+    r2.appendChild(add2);
+    check.addEventListener('click', function () {
+      var o = parsePlanText(ta.value), c = o ? cleanPlan(o) : null, n = c ? planCounts(c) : null;
+      if (!n || !n.total) {
+        pending2 = null; r2.classList.add('hidden'); n2.textContent = '';
+        m2.textContent = 'That did not look quite right. Nothing was changed. Ask for the plan again and paste the new result.'; return;
+      }
+      pending2 = c;
+      m2.textContent = 'Looks good. ' + n.total + ' things found.';
+      n2.textContent = 'This only adds. It never replaces what you have.' + (n.skipped ? ' ' + n.skipped + ' already here, so I left them alone.' : '');
+      r2.classList.remove('hidden');
+    });
+    c2.appendChild(copy); c2.appendChild(cm); c2.appendChild(shown); c2.appendChild(ta); c2.appendChild(check); c2.appendChild(m2); c2.appendChild(n2); c2.appendChild(r2);
+    body.appendChild(c2);
+
+    /* card 3 */
+    var c3 = el('div', 'card');
+    c3.appendChild(el('h3', null, 'Local backup'));
+    c3.appendChild(el('p', null, 'Keep a copy of everything, whenever you like.'));
+    var m3 = el('p', 'msg soft');
+    var sj = mkBtn('Save a copy (JSON)', 'ghostbtn', function () { download('annual-goals-backup.json', backupJSON(), 'application/json'); m3.textContent = 'Saved to Files.'; });
+    var sm = mkBtn('Save a copy (Markdown)', 'ghostbtn', function () { download('annual-goals-backup.md', backupMarkdown(), 'text/markdown'); m3.textContent = 'Saved to Files.'; });
+    var f3 = el('input'); f3.type = 'file'; f3.accept = '.json,application/json'; f3.className = 'hidden';
+    var rs = mkBtn('Restore from a copy', 'ghostbtn', function () { f3.click(); });
+    [sj, sm, rs].forEach(function (b) { b.style.width = '100%'; b.style.marginBottom = '8px'; });
+    f3.addEventListener('change', function () {
+      var f = f3.files && f3.files[0]; if (!f) return;
+      readFile(f, function (txt) {
+        var o = null; try { o = txt == null ? null : JSON.parse(txt); } catch (e) { o = null; }
+        if (!plain(o) || !Array.isArray(o.pillars) || !o.pillars.length) { m3.textContent = 'That did not look quite right. Nothing was changed.'; return; }
+        var nd = clone(o); delete nd.savedOn;
+        ['valueGoals', 'outcomes', 'active', 'pastYears'].forEach(function (k) { nd[k] = arr(nd[k]); });
+        nd.currentYear = nd.currentYear || 2027; nd.workingNowCap = nd.workingNowCap || 6;
+        S.data = nd; save(); renderAll(); m3.textContent = 'Restored. Everything is as you left it.';
+      });
+    });
+    c3.appendChild(sj); c3.appendChild(sm); c3.appendChild(rs); c3.appendChild(f3); c3.appendChild(m3);
+    body.appendChild(c3);
+
+    /* footer */
+    var ft = el('div', 'foot');
+    ft.appendChild(el('p', null, 'No account. No tracking. No cloud.'));
+    var rb = el('button', 'reset', 'Reset demo data'); rb.type = 'button';
+    var armed = false, armT = null;
+    rb.addEventListener('click', function () {
+      if (!armed) { armed = true; rb.textContent = 'Tap again to reset'; armT = setTimeout(function () { armed = false; rb.textContent = 'Reset demo data'; }, 3000); return; }
+      clearTimeout(armT); S = freshState(); S.ui.nudged = true; save(); closeSheet(); renderAll(); toast('Demo data reset.');
+    });
+    ft.appendChild(rb); body.appendChild(ft);
+  });
+}
+
+/* ---------- wiring ---------- */
+$('titleBtn').addEventListener('click', openLevelPicker);
+$('btnBook').addEventListener('click', openPast);
+$('btnMore').addEventListener('click', openMoreMenu);
+$('pastBack').addEventListener('click', closePast);
+$('fab').addEventListener('click', function () { openQuickAdd({ level: level }); });
+
+function fit() {
+  var ph = $('phone');
+  if (window.innerWidth <= 480) { scale = 1; ph.style.transform = ''; return; }
+  scale = Math.min(1, (window.innerHeight - 44) / 844, (window.innerWidth - 44) / 390);
+  ph.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+}
+window.addEventListener('resize', fit);
+fit();
+renderAll();
+nudgeRail();
+})();
+</script>
+</body>
+</html>
