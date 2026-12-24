@@ -87,6 +87,20 @@
     return state.pillars.find(function (p) { return p.id === id; }) || state.pillars[0];
   }
 
+  function getValue(id) {
+    if (!id) return null;
+    return (state.values || []).find(function (v) { return v.id === id; }) || null;
+  }
+
+  function valueTexts() {
+    return (state.values || []).map(function (v) { return v.text; });
+  }
+
+  function shortText(s, n) {
+    const t = String(s || "");
+    return t.length > n ? t.slice(0, n - 1).trim() + "..." : t;
+  }
+
   function getCommitment(id) {
     return state.commitments.find(function (c) { return c.id === id; }) || null;
   }
@@ -313,11 +327,11 @@
       html += '<p class="muted" style="margin:0;">No 10-year Commitments written yet. Add 3 to 5 in Ledger under Vision.</p>' +
         '<div><button type="button" class="btn btn-sm" data-action="jump-vision">Open Vision</button></div>';
     } else if (state.ui.showWholeVision) {
-      if (state.whoIWantToBe && state.whoIWantToBe.length > 0) {
+      if (valueTexts().length > 0) {
         html +=
           '<div class="pillar-edit-row" style="gap:4px;">' +
             '<span class="eyebrow">Who I want to be</span>' +
-            state.whoIWantToBe.map(function (line) {
+            valueTexts().map(function (line) {
               return '<div class="muted" style="line-height:1.4;">' + esc(line) + '</div>';
             }).join("") +
           '</div>';
@@ -355,9 +369,13 @@
         (servingThisSeason.length > 0
           ? '<div class="chain-crumb"><span>Project this season:</span> <strong>' + esc(servingThisSeason[0].title) + '</strong></div>'
           : '<div class="soft">No active season project linked yet.</div>') +
-        (state.whoIWantToBe && state.whoIWantToBe.length > 0
-          ? '<div class="soft" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--border);">Who I want to be: <span style="color:var(--ink);">' + esc(state.whoIWantToBe[idx % state.whoIWantToBe.length]) + '</span></div>'
-          : '');
+        (function () {
+          const vals = state.values || [];
+          if (vals.length === 0) return '';
+          const linkedVal = getValue(c.valueId);
+          const shown = linkedVal || vals[idx % vals.length];
+          return '<div class="soft" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--border);">Who I want to be: <span style="color:var(--ink);">' + esc(shown.text) + '</span></div>';
+        })();
     }
     html += '</section>';
 
@@ -576,7 +594,7 @@
               '<span class="count-badge">' + (item.count || 0) + '</span>' +
             '</div>' +
             '<div class="intention-title">' + esc(item.title) + '</div>' +
-            (linkedC ? '<div class="soft">Serves: ' + esc(linkedC.text) + '</div>' : '') +
+            (linkedC ? '<div><span class="link-chip"><span class="pill-dot" style="background:' + esc(getPillar(linkedC.pillarId).colour) + '"></span>Serves: ' + esc(linkedC.text) + '</span></div>' : '') +
             (item.hardDay ? '<div class="soft">Hard day: ' + esc(item.hardDay) + '</div>' : '') +
             (item.condition ? '<div class="soft">Condition: ' + esc(item.condition) + '</div>' : '') +
             '<div class="row-between" style="margin-top:2px;">' +
@@ -645,6 +663,27 @@
     return html;
   }
 
+  function renderExperiencesList(year, list) {
+    let html = '<div class="stack-sm modular-list" data-exp-year="' + year + '">';
+    if (list.length === 0) html += '<div class="soft">No experiences added yet.</div>';
+    list.forEach(function (ex, idx) {
+      html +=
+        '<div class="modular-row">' +
+          '<input class="input" type="text" value="' + esc(ex) + '" aria-label="Experience ' + (idx + 1) + '" data-action="edit-experience-item" data-year="' + year + '" data-index="' + idx + '" />' +
+          '<button type="button" class="row-x" aria-label="Remove experience ' + (idx + 1) + '" data-action="delete-experience-item" data-year="' + year + '" data-index="' + idx + '">&times;</button>' +
+        '</div>';
+    });
+    if (list.length < 12) {
+      html +=
+        '<form class="modular-row" data-action="add-experience-item" data-year="' + year + '">' +
+          '<input class="input" type="text" name="experience" placeholder="Add an experience..." aria-label="Add an experience" />' +
+          '<button type="submit" class="btn btn-sm btn-subtle" style="white-space:nowrap;">+ Add</button>' +
+        '</form>';
+    }
+    html += '</div>';
+    return html;
+  }
+
   function renderYearProjectRows(list, groupKey) {
     if (list.length === 0) return '<div class="soft drop-empty">No projects here yet. Drag one in.</div>';
     return '<div class="stack-sm year-project-list">' + list.map(function (item) {
@@ -653,6 +692,10 @@
         renderDragHandle("project", item.id, "Drag to move " + item.title) +
         '<span class="pill-dot" style="background:' + esc(pillar.colour) + '"></span>' +
         '<span class="project-link-title">' + esc(item.title) + '</span>' +
+        (function () {
+          const lc = getCommitment(item.commitmentId);
+          return lc ? '<span class="link-chip link-chip-sm">' + esc(shortText(lc.text, 18)) + '</span>' : '';
+        })() +
       '</div>';
     }).join("") + '</div>';
   }
@@ -703,7 +746,7 @@
           '<label class="field-label" for="yr-habit-hard">Easiest version on a difficult day</label>' +
           '<input id="yr-habit-hard" class="input" type="text" value="' + esc(rec.opening.mainHabitHardDay) + '" data-action="edit-year-opening" data-field="mainHabitHardDay" placeholder="5 minutes, tiny version that still counts..." />' +
           '<label class="field-label" for="yr-exp">Experiences bucket list (one per line)</label>' +
-          '<textarea id="yr-exp" class="textarea" data-action="edit-year-experiences" placeholder="Places, skills, people to reconnect with...">' + esc((rec.opening.experiences || []).join("\n")) + '</textarea>' +
+          renderExperiencesList(year, rec.opening.experiences || []) +
         '</section>';
 
       // Whole-year projects
@@ -834,7 +877,7 @@
       return focus === "all" || c.pillarId === focus;
     });
 
-    const whoLines = Array.isArray(state.whoIWantToBe) ? state.whoIWantToBe : [];
+    const whoLines = state.values || [];
     let html = '<div class="stack">';
 
     // Set-and-forget Who I want to be block (character & values, written once, zero maintenance)
@@ -845,18 +888,28 @@
             '<div class="eyebrow">Who I want to be</div>' +
             '<div class="soft">Write it once, check in, work on your projects, and live it.</div>' +
           '</div>' +
-          '<button type="button" class="btn btn-xs btn-subtle" data-action="edit-who-to-be">Edit</button>' +
+          '<span class="soft">' + whoLines.length + '</span>' +
         '</div>' +
         (whoLines.length === 0
           ? '<p class="muted" style="margin:0;">A few quiet lines on the person you want to be.</p>'
-          : '<div class="stack-sm" style="gap:6px;margin-top:2px;">' +
-              whoLines.map(function (line, idx) {
-                return '<div class="who-line" data-drag-item="who" data-id="' + idx + '">' +
-                  renderDragHandle("who", String(idx), "Drag to reorder line") +
-                  '<button type="button" class="who-line-text" data-action="edit-who-to-be">' + esc(line) + '</button>' +
+          : '<div class="stack-sm" style="gap:2px;margin-top:2px;">' +
+              whoLines.map(function (v) {
+                const vp = v.pillarId ? state.pillars.find(function (p) { return p.id === v.pillarId; }) : null;
+                const linkedCount = state.commitments.filter(function (c) { return c.valueId === v.id; }).length;
+                return '<div class="who-line" data-drag-item="value" data-id="' + esc(v.id) + '">' +
+                  renderDragHandle("value", v.id, "Drag to reorder " + v.text) +
+                  '<button type="button" class="who-line-text" data-action="edit-value" data-id="' + esc(v.id) + '">' +
+                    '<span class="value-text">' + esc(v.text) + '</span>' +
+                    '<span class="value-meta">' +
+                      (vp ? '<span class="pill-dot" style="background:' + esc(vp.colour) + '" title="' + esc(vp.name) + '"></span>' : '') +
+                      (linkedCount > 0 ? '<span class="link-chip link-chip-sm">' + linkedCount + (linkedCount === 1 ? ' Commitment' : ' Commitments') + '</span>' : '') +
+                    '</span>' +
+                  '</button>' +
+                  '<button type="button" class="row-x" aria-label="Delete value: ' + esc(v.text) + '" data-action="delete-value" data-id="' + esc(v.id) + '">&times;</button>' +
                 '</div>';
               }).join("") +
             '</div>') +
+        (whoLines.length < Data.MAX_VALUES ? '<div><button type="button" class="btn btn-xs btn-subtle" data-action="new-value">+ Add value</button></div>' : '') +
       '</section>';
 
     html +=
@@ -887,6 +940,10 @@
               '<span class="pill" style="font-size:11px;padding:2px 8px;">' + statusLabel + '</span>' +
             '</div>' +
             '<div class="serif-h2">' + esc(c.text) + '</div>' +
+            (function () {
+              const lv = getValue(c.valueId);
+              return lv ? '<div><button type="button" class="link-chip" data-action="edit-value" data-id="' + esc(lv.id) + '">Value: ' + esc(shortText(lv.text, 34)) + '</button></div>' : '';
+            })() +
             (c.isPrivate ? '<div class="soft">Private on Lock Screen (shows cue word: <strong>' + esc(c.cueWord || "Quiet") + '</strong>)</div>' : '') +
             (c.imageDataUrl ? '<img class="memory-photo" src="' + c.imageDataUrl + '" alt="Commitment image" />' : '') +
             '<div class="divider"></div>' +
@@ -990,6 +1047,30 @@
 
     html += '</section>';
     return html;
+  }
+
+  function renderPillarLinks(pillar) {
+    const vals = (state.values || []).filter(function (v) { return v.pillarId === pillar.id; });
+    const coms = state.commitments.filter(function (c) { return c.pillarId === pillar.id; });
+    const projs = state.intentions.filter(function (i) {
+      return i.pillarId === pillar.id && i.status === "active" && i.year === state.ui.cursorYear;
+    });
+    function group(label, rows) {
+      return '<div class="stack-sm" style="gap:2px;"><span class="eyebrow">' + label + ' (' + rows.length + ')</span>' +
+        (rows.length === 0 ? '<div class="soft">None linked yet.</div>' : rows.join("")) + '</div>';
+    }
+    return '<div class="divider"></div>' +
+      '<div class="stack-sm pillar-links" aria-label="Linked to ' + esc(pillar.name) + '">' +
+        group("Who I want to be", vals.map(function (v) {
+          return '<button type="button" class="link-row" data-action="edit-value" data-id="' + esc(v.id) + '">' + esc(v.text) + '</button>';
+        })) +
+        group("Commitments", coms.map(function (c) {
+          return '<button type="button" class="link-row" data-action="edit-commitment" data-id="' + esc(c.id) + '"><span>' + esc(c.text) + '</span><span class="soft">' + esc(c.anchorYear) + '</span></button>';
+        })) +
+        group("Active projects " + state.ui.cursorYear, projs.map(function (i) {
+          return '<button type="button" class="link-row" data-action="edit-intention" data-id="' + esc(i.id) + '"><span>' + esc(i.title) + '</span><span class="soft">' + (i.horizon === "year" ? "Whole year" : esc(Data.getSeasonById(i.seasonId).short)) + '</span></button>';
+        })) +
+      '</div>';
   }
 
   function renderWheel() {
@@ -1096,6 +1177,7 @@
           }).join("") +
         '</div>' +
         '<input class="input" type="text" value="' + esc(selWhy) + '" placeholder="Optional one-line note on this stance..." data-action="edit-stance-why" data-pillar="' + esc(selPillar.id) + '" />' +
+        renderPillarLinks(selPillar) +
       '</section>';
 
     // All pillars quick list + quick + Add pillar CTA
@@ -1317,18 +1399,38 @@
           '</div>';
       }
       body = '<div class="stack"><p class="muted" style="margin:0;">Add one line for any past year at your own pace. Unwritten years stay quietly empty.</p>' + rows + '<button type="button" class="btn btn-primary" data-action="close-sheet">Done</button></div>';
-    } else if (activeSheet === "editWhoToBe") {
-      const linesText = (state.whoIWantToBe || []).join("\n");
-      title = "Who I want to be";
+    } else if (activeSheet === "editValue") {
+      const isNew = !sheetPayload || !sheetPayload.id;
+      const v = isNew
+        ? { id: "", text: "", pillarId: "" }
+        : (state.values || []).find(function (x) { return x.id === sheetPayload.id; });
+      if (!v) {
+        closeSheet();
+        return;
+      }
+      const linked = isNew ? [] : state.commitments.filter(function (c) { return c.valueId === v.id; });
+      title = isNew ? "Add value" : "Edit value";
       body =
-        '<form class="stack" data-action="save-who-to-be">' +
-          '<p class="muted" style="margin:0;">Write it down once. One short line per value or character cue, up to 8 lines. Leave it alone until it changes.</p>' +
-          '<div>' +
-            '<label class="field-label" for="who-lines-input">Your lines (one per line)</label>' +
-            '<textarea id="who-lines-input" class="textarea" name="lines" style="min-height:160px;" placeholder="e.g. Present and there for family...">' + esc(linesText) + '</textarea>' +
-          '</div>' +
+        '<form class="stack" data-action="save-value" data-id="' + esc(v.id) + '">' +
+          '<div><label class="field-label" for="val-text">Value</label><input id="val-text" class="input" name="text" value="' + esc(v.text) + '" required placeholder="e.g. Present and there for family" /></div>' +
+          '<div><label class="field-label" for="val-pillar">Pillar (optional)</label><select id="val-pillar" class="select" name="pillarId">' +
+            '<option value="">None</option>' +
+            state.pillars.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === v.pillarId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") +
+          '</select></div>' +
+          (!isNew
+            ? '<div class="stack-sm" style="gap:2px;"><span class="field-label">Linked Commitments (' + linked.length + ')</span>' +
+              (linked.length === 0
+                ? '<div class="soft">None yet. Link one from Edit Commitment.</div>'
+                : linked.map(function (c) {
+                    return '<div class="modular-row">' +
+                      '<button type="button" class="link-row" style="flex:1;" data-action="edit-commitment" data-id="' + esc(c.id) + '"><span>' + esc(c.text) + '</span><span class="soft">' + esc(c.anchorYear) + '</span></button>' +
+                      '<button type="button" class="btn btn-xs btn-subtle" data-action="unlink-commitment-value" data-id="' + esc(c.id) + '">Unlink</button>' +
+                    '</div>';
+                  }).join("")) +
+              '</div>'
+            : '') +
           '<div class="sheet-footer">' +
-            '<button type="button" class="btn btn-subtle btn-sm" data-action="close-sheet">Cancel</button>' +
+            (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-value" data-id="' + esc(v.id) + '">Delete</button>' : '<button type="button" class="btn btn-subtle btn-sm" data-action="close-sheet">Cancel</button>') +
             '<button type="submit" class="btn btn-primary">Save</button>' +
           '</div>' +
         '</form>';
@@ -1436,7 +1538,7 @@
             action: "form-switch"
           }) +
           '<div class="sheet-footer">' +
-            (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-intention" data-id="' + esc(item.id) + '">Remove</button>' : '<span></span>') +
+            (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-intention" data-id="' + esc(item.id) + '">Delete</button>' : '<span></span>') +
             '<button type="submit" class="btn btn-primary">Save</button>' +
           '</div>' +
         '</form>';
@@ -1459,6 +1561,10 @@
               state.pillars.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === c.pillarId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") +
             '</select></div>' +
           '</div>' +
+          '<div><label class="field-label" for="com-value">Who I want to be (optional)</label><select id="com-value" class="select" name="valueId">' +
+            '<option value="">None</option>' +
+            (state.values || []).map(function (v) { return '<option value="' + esc(v.id) + '"' + (v.id === c.valueId ? " selected" : "") + '>' + esc(v.text) + '</option>'; }).join("") +
+          '</select></div>' +
           '<div><div class="field-label">Status</div>' +
             renderSegmented({
               name: "status",
@@ -1483,7 +1589,7 @@
           }) +
           '<div data-cond="cue-wrap" class="' + (showCue ? "" : "hidden-field") + '"><label class="field-label" for="com-cue">Lock Screen cue word</label><input id="com-cue" class="input" name="cueWord" value="' + esc(c.cueWord) + '" placeholder="One quiet word, e.g. Home" /></div>' +
           '<div class="sheet-footer">' +
-            (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-commitment" data-id="' + esc(c.id) + '">Remove</button>' : '<span></span>') +
+            (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-commitment" data-id="' + esc(c.id) + '">Delete</button>' : '<span></span>') +
             '<button type="submit" class="btn btn-primary">Save</button>' +
           '</div>' +
         '</form>';
@@ -1500,12 +1606,25 @@
     $sheetRoot.classList.add("open");
     $sheetRoot.setAttribute("aria-hidden", "false");
 
-    if (activeSheet === "editWhoToBe") {
-      const ta = document.getElementById("who-lines-input");
-      if (ta) {
-        ta.focus();
-        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* ignore */ }
+    // Lift any sheet footer out of the scrolling body so it stays pinned at the bottom.
+    const panelEl = $sheetRoot.querySelector(".sheet-panel");
+    if (panelEl) {
+      const bodyEl = panelEl.querySelector(".sheet-body");
+      const footerEl = bodyEl && bodyEl.querySelector(".sheet-footer");
+      if (footerEl) {
+        const ownerForm = footerEl.closest("form");
+        if (ownerForm) {
+          if (!ownerForm.id) ownerForm.id = "sheet-form";
+          footerEl.querySelectorAll('button[type="submit"]').forEach(function (b) { b.setAttribute("form", ownerForm.id); });
+        }
+        footerEl.classList.add("sheet-footer-pinned");
+        panelEl.appendChild(footerEl);
       }
+    }
+
+    if (activeSheet === "editValue" && sheetPayload && sheetPayload.focus) {
+      const vi = document.getElementById("val-text");
+      if (vi) vi.focus();
     }
 
     if (activeSheet === "phone") {
@@ -1575,8 +1694,56 @@
       showToast("2027 Year turn saved.");
     } else if (action === "open-fill-years") {
       openSheet("fillYears");
-    } else if (action === "edit-who-to-be") {
-      openSheet("editWhoToBe");
+    } else if (action === "edit-value") {
+      openSheet("editValue", { id: btn.dataset.id });
+    } else if (action === "new-value") {
+      openSheet("editValue", { focus: true });
+    } else if (action === "delete-value") {
+      const backup = JSON.stringify(state);
+      const v = getValue(btn.dataset.id);
+      Data.removeValueCleanly(state, btn.dataset.id);
+      save();
+      closeSheet();
+      render();
+      showToast('Deleted "' + shortText(v ? v.text : "value", 28) + '".', function () {
+        state = Data.normaliseState(JSON.parse(backup));
+        save();
+        render();
+      });
+    } else if (action === "unlink-commitment-value") {
+      const c = getCommitment(btn.dataset.id);
+      const backValue = c ? c.valueId : "";
+      if (c) {
+        c.valueId = "";
+        save();
+        render();
+        renderSheet();
+        showToast("Commitment unlinked.", function () {
+          const again = getCommitment(btn.dataset.id);
+          if (again) again.valueId = backValue;
+          save();
+          render();
+          if (activeSheet) renderSheet();
+        });
+      }
+    } else if (action === "delete-experience-item") {
+      const yr = parseInt(btn.dataset.year, 10);
+      const idx = parseInt(btn.dataset.index, 10);
+      const rec = Data.ensureYear(state, yr);
+      const list = rec.opening.experiences || [];
+      if (idx < 0 || idx >= list.length) return;
+      const backup = JSON.stringify(state);
+      list.splice(idx, 1);
+      rec.opening.experiences = list;
+      save();
+      render();
+      if (activeSheet) renderSheet();
+      showToast("Experience removed.", function () {
+        state = Data.normaliseState(JSON.parse(backup));
+        save();
+        render();
+        if (activeSheet) renderSheet();
+      });
     } else if (action === "open-pillars-modal") {
       openSheet("pillarsModal");
     } else if (action === "close-sheet") {
@@ -1711,12 +1878,12 @@
       openSheet("editIntention", { id: btn.dataset.id });
     } else if (action === "delete-intention") {
       const backup = JSON.stringify(state);
-      state.intentions = state.intentions.filter(function (i) { return i.id !== btn.dataset.id; });
+      Data.removeIntentionCleanly(state, btn.dataset.id);
       save();
       closeSheet();
       render();
-      showToast("Intention removed.", function () {
-        state = JSON.parse(backup);
+      showToast("Project deleted.", function () {
+        state = Data.normaliseState(JSON.parse(backup));
         save();
         render();
       });
@@ -1730,7 +1897,7 @@
       save();
       closeSheet();
       render();
-      showToast("Commitment removed.", function () {
+      showToast("Commitment deleted.", function () {
         state = Data.normaliseState(JSON.parse(backup));
         save();
         render();
@@ -1975,6 +2142,13 @@
       const rec = Data.ensureYear(state, parseInt(el.dataset.year, 10));
       rec.opening[el.dataset.field] = el.value;
       save();
+    } else if (action === "edit-experience-item") {
+      const rec = Data.ensureYear(state, parseInt(el.dataset.year, 10));
+      const idx = parseInt(el.dataset.index, 10);
+      if (rec.opening.experiences && idx >= 0 && idx < rec.opening.experiences.length) {
+        rec.opening.experiences[idx] = el.value;
+        save();
+      }
     } else if (action === "edit-year-experiences") {
       const rec = Data.ensureYear(state, state.ui.cursorYear);
       rec.opening.experiences = el.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -2130,6 +2304,7 @@
       if (id) {
         const idx = state.intentions.findIndex(function (i) { return i.id === id; });
         if (idx >= 0) {
+          payload.order = state.intentions[idx].order;
           state.intentions[idx] = payload;
         }
       } else {
@@ -2140,15 +2315,36 @@
       closeSheet();
       render();
       showToast(id ? "Intention updated." : "Intention added.");
-    } else if (action === "save-who-to-be") {
+    } else if (action === "save-value") {
       const fd = new FormData(form);
-      const rawText = String(fd.get("lines") || "");
-      state.whoIWantToBe = rawText.split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 8);
+      const id = form.dataset.id;
+      const text = String(fd.get("text") || "").trim();
+      const pillarId = String(fd.get("pillarId") || "");
+      if (!text) return;
+      if (!Array.isArray(state.values)) state.values = [];
+      if (id) {
+        const v = state.values.find(function (x) { return x.id === id; });
+        if (v) {
+          v.text = text;
+          v.pillarId = pillarId;
+        }
+      } else {
+        state.values.push({ id: Data.makeId("val"), text: text, pillarId: pillarId, order: state.values.length });
+      }
       state = Data.normaliseState(state);
       save();
       closeSheet();
       render();
-      showToast("Who I want to be updated.");
+      showToast(id ? "Value updated." : "Value added.");
+    } else if (action === "add-experience-item") {
+      const fd = new FormData(form);
+      const text = String(fd.get("experience") || "").trim();
+      if (!text) return;
+      const rec = Data.ensureYear(state, parseInt(form.dataset.year, 10));
+      rec.opening.experiences = (rec.opening.experiences || []).concat([text]).slice(0, 12);
+      save();
+      render();
+      if (activeSheet) renderSheet();
     } else if (action === "save-commitment") {
       const fd = new FormData(form);
       const id = form.dataset.id;
@@ -2159,6 +2355,7 @@
         text: String(fd.get("text") || "").trim(),
         anchorYear: String(fd.get("anchorYear") || "2034").trim(),
         pillarId: String(fd.get("pillarId") || state.pillars[0].id),
+        valueId: String(fd.get("valueId") || ""),
         isPrivate: isPrivate,
         cueWord: isPrivate ? String(fd.get("cueWord") || "").trim() : "",
         status: status,
@@ -2170,6 +2367,7 @@
         const idx = state.commitments.findIndex(function (c) { return c.id === id; });
         if (idx >= 0) {
           payload.imageDataUrl = state.commitments[idx].imageDataUrl || "";
+          payload.order = state.commitments[idx].order;
           state.commitments[idx] = payload;
         }
       } else {
@@ -2263,7 +2461,7 @@
       return;
     }
 
-    if (ds.kind === "who" || ds.kind === "commitment") {
+    if (ds.kind === "value" || ds.kind === "commitment") {
       const sel = '[data-drag-item="' + ds.kind + '"]';
       const target = el.closest(sel);
       if (!target || target === ds.item) return;
@@ -2373,10 +2571,10 @@
     setTimeout(function () { suppressNextClick = false; }, 350);
     if (!commit || !drop) return;
 
-    if (ds.kind === "who") {
-      const ids = reorderedIds("who", '[data-drag-item="who"]', ds.id, drop.targetId, drop.before);
+    if (ds.kind === "value") {
+      const ids = reorderedIds("value", '[data-drag-item="value"]', ds.id, drop.targetId, drop.before);
       if (!ids) return;
-      Data.reorderWhoLines(state, ids.map(function (s) { return parseInt(s, 10); }));
+      Data.reorderValues(state, ids);
       save();
       render();
       return;
@@ -2471,6 +2669,20 @@
     if (!dragState || ev.pointerId !== dragState.pointerId) return;
     finishDrag(false);
   });
+
+  // Keep sheets inside the visible area when the iOS keyboard opens or Safari shifts the viewport.
+  function syncVisualViewport() {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    if (!vv) return;
+    root.style.setProperty("--vvh", Math.round(vv.height) + "px");
+    root.style.setProperty("--vvtop", Math.round(vv.offsetTop) + "px");
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncVisualViewport);
+    window.visualViewport.addEventListener("scroll", syncVisualViewport);
+    syncVisualViewport();
+  }
 
   // Initial render: cold open lands directly on Now with bottom nav visible (zero welcome gate!)
   render();

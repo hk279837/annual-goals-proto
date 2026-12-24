@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const SCHEMA_VERSION = 5;
+  const SCHEMA_VERSION = 6;
   const STORAGE_KEY = "ledger_v5_time_spine";
   const BACKUP_KEY = "ledger_v5_backup";
   const CURRENT_YEAR = 2027;
@@ -34,12 +34,14 @@
   const COMPARE_MODES = ["none", "year", "season"];
   const WALLPAPER_TONES = ["paper", "linen"];
 
-  const DEFAULT_WHO_I_WANT_TO_BE = [
-    "My identity is not tied to my work",
-    "Financially steady, never a burden on others",
-    "Present and there for family",
-    "Kind and generous, bringing happiness and value"
+  // Seed links follow Harry's own cues: identity and money sit with Craft & Money, family and kindness with Heart.
+  const DEFAULT_VALUES = [
+    { id: "val_1", text: "My identity is not tied to my work", pillarId: "craft" },
+    { id: "val_2", text: "Financially steady, never a burden on others", pillarId: "craft" },
+    { id: "val_3", text: "Present and there for family", pillarId: "heart" },
+    { id: "val_4", text: "Kind and generous, bringing happiness and value", pillarId: "heart" }
   ];
+  const MAX_VALUES = 12;
 
   const SWATCHES = [
     { name: "Forest", hex: "#3F5E4D" },
@@ -447,7 +449,8 @@
     };
 
     return {
-      version: 5,
+      version: 6,
+      values: DEFAULT_VALUES.map(function (v) { return { id: v.id, text: v.text, pillarId: v.pillarId }; }),
       pillars: pillars,
       commitments: commitments,
       intentions: intentions,
@@ -640,6 +643,33 @@
     return reorderSubset(state.intentions, orderedIds);
   }
 
+  function reorderValues(state, orderedIds) {
+    return reorderSubset(state.values, orderedIds);
+  }
+
+  function removeValueCleanly(state, valueId) {
+    if (!state || !Array.isArray(state.values)) return false;
+    const before = state.values.length;
+    state.values = state.values.filter(function (v) { return v.id !== valueId; });
+    if (state.values.length === before) return false;
+    state.commitments.forEach(function (c) {
+      if (c.valueId === valueId) c.valueId = "";
+    });
+    reindexOrder(state.values);
+    return true;
+  }
+
+  function removeIntentionCleanly(state, intentionId) {
+    if (!state || !Array.isArray(state.intentions)) return false;
+    const before = state.intentions.length;
+    state.intentions = state.intentions.filter(function (i) { return i.id !== intentionId; });
+    if (state.intentions.length === before) return false;
+    if (state.todayChoice && state.todayChoice.intentionId === intentionId) state.todayChoice.intentionId = "";
+    state.moves = (state.moves || []).filter(function (m) { return m.intentionId !== intentionId; });
+    reindexOrder(state.intentions);
+    return true;
+  }
+
   function reorderWhoLines(state, orderedIndexes) {
     const src = Array.isArray(state.whoIWantToBe) ? state.whoIWantToBe : [];
     const next = [];
@@ -685,10 +715,6 @@
 
       const def = createDefaultState();
 
-      // 0. Who I want to be (set-and-forget quiet lines, max 8)
-      const whoIWantToBe = Array.isArray(raw.whoIWantToBe)
-        ? raw.whoIWantToBe.map(function (line) { return cleanStr(line, 140); }).filter(Boolean).slice(0, 8)
-        : DEFAULT_WHO_I_WANT_TO_BE.slice();
 
       // 1. Pillars (1 to 8, unique ids)
       const seenPillars = new Set();
@@ -700,12 +726,53 @@
         seenPillars.add(id);
         const name = cleanStr(p.name, 28) || "Pillar";
         const colour = isHexColour(p.colour) ? p.colour : SWATCHES[idx % SWATCHES.length].hex;
-        pillars.push({ id: id, name: name, colour: colour });
+        pillars.push({
+          id: id,
+          name: name,
+          colour: colour,
+          order: typeof p.order === "number" && isFinite(p.order) ? p.order : null
+        });
       });
       if (pillars.length < 1) return normaliseState(def);
+      sortAndIndexByOrder(pillars);
 
       const pillarIds = new Set(pillars.map(function (p) { return p.id; }));
       const fallbackPillarId = pillars[0].id;
+
+      // 1b. Values (Who I want to be), migrating legacy whoIWantToBe string arrays with no data loss
+      const values = [];
+      const seenVal = new Set();
+      let rawValues = null;
+      if (Array.isArray(raw.values)) {
+        rawValues = raw.values;
+      } else if (Array.isArray(raw.whoIWantToBe)) {
+        rawValues = raw.whoIWantToBe.map(function (line, idx) {
+          if (line && typeof line === "object") return line;
+          return { id: "val_" + (idx + 1), text: line, pillarId: "" };
+        });
+      }
+      if (rawValues === null) {
+        rawValues = DEFAULT_VALUES.map(function (v) { return { id: v.id, text: v.text, pillarId: v.pillarId }; });
+      }
+      rawValues.forEach(function (v, idx) {
+        if (values.length >= MAX_VALUES) return;
+        const isObj = v && typeof v === "object";
+        const text = cleanStr(isObj ? v.text : v, 140);
+        if (!text) return;
+        let id = isObj ? cleanStr(v.id, 40) : "";
+        if (!id || seenVal.has(id)) id = "val_" + (idx + 1);
+        while (seenVal.has(id)) id = makeId("val");
+        seenVal.add(id);
+        const pid = isObj && typeof v.pillarId === "string" && pillarIds.has(v.pillarId) ? v.pillarId : "";
+        values.push({
+          id: id,
+          text: text,
+          pillarId: pid,
+          order: isObj && typeof v.order === "number" && isFinite(v.order) ? v.order : null
+        });
+      });
+      sortAndIndexByOrder(values);
+      const valueIds = new Set(values.map(function (v) { return v.id; }));
 
       // 2. Commitments
       const seenCom = new Set();
@@ -728,6 +795,7 @@
             text: text,
             anchorYear: String(clampInt(c.anchorYear, ANCHOR_YEAR_MIN, YEAR_MAX, 2034)),
             pillarId: pillarIds.has(c.pillarId) ? c.pillarId : fallbackPillarId,
+            valueId: valueIds.has(c.valueId) ? c.valueId : "",
             isPrivate: isPrivate,
             cueWord: isPrivate ? cleanStr(c.cueWord, 24) : "",
             status: status,
@@ -784,7 +852,7 @@
       const years = {};
       if (raw.years && typeof raw.years === "object") {
         Object.keys(raw.years).forEach(function (k) {
-          if (/^d{4}$/.test(k)) {
+          if (/^\d{4}$/.test(k)) {
             years[k] = normaliseYearRecord(raw.years[k], commitmentIds);
           }
         });
@@ -794,7 +862,7 @@
       const seasons = {};
       if (raw.seasons && typeof raw.seasons === "object") {
         Object.keys(raw.seasons).forEach(function (k) {
-          if (/^d{4}-s[1-6]$/.test(k)) {
+          if (/^\d{4}-s[1-6]$/.test(k)) {
             seasons[k] = normaliseSeasonRecord(raw.seasons[k], pillars, pillarIds);
           }
         });
@@ -804,7 +872,7 @@
       const yearWheel = {};
       if (raw.yearWheel && typeof raw.yearWheel === "object") {
         Object.keys(raw.yearWheel).forEach(function (k) {
-          if (!/^d{4}$/.test(k)) return;
+          if (!/^\d{4}$/.test(k)) return;
           const src = raw.yearWheel[k];
           if (!src || typeof src !== "object") return;
           const clean = {};
@@ -848,7 +916,7 @@
       const echoGratitude = {};
       if (raw.echoGratitude && typeof raw.echoGratitude === "object") {
         Object.keys(raw.echoGratitude).forEach(function (k) {
-          if (/^d{4}$/.test(k)) echoGratitude[k] = cleanStr(raw.echoGratitude[k], 280);
+          if (/^\d{4}$/.test(k)) echoGratitude[k] = cleanStr(raw.echoGratitude[k], 280);
         });
       }
 
@@ -892,7 +960,7 @@
       const normalised = {
         version: SCHEMA_VERSION,
         ownerName: cleanStr(raw.ownerName, 60) || "Harry",
-        whoIWantToBe: whoIWantToBe,
+        values: values,
         pillars: pillars,
         commitments: commitments,
         intentions: intentions,
@@ -995,6 +1063,9 @@
     });
     Object.keys(state.yearWheel).forEach(function (k) {
       if (state.yearWheel[k]) delete state.yearWheel[k][pillarId];
+    });
+    (state.values || []).forEach(function (v) {
+      if (v.pillarId === pillarId) v.pillarId = "";
     });
     if (state.ui.pillarFocus === pillarId) state.ui.pillarFocus = "all";
     if (state.ui.selectedWheelPillarId === pillarId) state.ui.selectedWheelPillarId = targetId;
@@ -1099,6 +1170,10 @@
     reorderCommitments: reorderCommitments,
     reorderIntentions: reorderIntentions,
     reorderWhoLines: reorderWhoLines,
+    reorderValues: reorderValues,
+    removeValueCleanly: removeValueCleanly,
+    removeIntentionCleanly: removeIntentionCleanly,
+    MAX_VALUES: MAX_VALUES,
     moveIntention: moveIntention,
     ensureYear: ensureYear,
     ensureSeason: ensureSeason,
