@@ -27,7 +27,59 @@
   }
 
   function save() {
-    Data.saveState(state);
+    const ok = Data.saveState(state);
+    if (!ok) showToast("Not saved, storage is full.");
+  }
+
+  function renderSwitchRow(opts) {
+    const on = !!opts.checked;
+    const action = opts.action || "form-switch";
+    const extra = opts.extra || "";
+    const hidden = opts.name
+      ? '<input type="hidden" name="' + esc(opts.name) + '" value="' + (on ? "1" : "0") + '" />'
+      : "";
+    return (
+      '<div class="switch-wrap">' +
+        hidden +
+        '<button type="button" class="switch-row" role="switch" aria-checked="' + (on ? "true" : "false") + '" data-action="' + esc(action) + '" ' + extra + '>' +
+          '<span class="switch-label">' + esc(opts.label) + '</span>' +
+          '<span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>' +
+        '</button>' +
+      '</div>'
+    );
+  }
+
+  function renderYearOptions(selectedYear, minYear, maxYear, withDistance) {
+    const sel = parseInt(selectedYear, 10);
+    let out = "";
+    for (let y = minYear; y <= maxYear; y++) {
+      let label = String(y);
+      if (withDistance) {
+        const diff = y - Data.CURRENT_YEAR;
+        if (diff === 0) label += " (now)";
+        else if (diff === 1) label += " (1 yr)";
+        else if (diff > 1) label += " (" + diff + " yrs)";
+        else if (diff === -1) label += " (-1 yr)";
+        else label += " (" + diff + " yrs)";
+      }
+      out += '<option value="' + y + '"' + (y === sel ? " selected" : "") + '>' + esc(label) + '</option>';
+    }
+    return out;
+  }
+
+  function renderSegmented(opts) {
+    const wrapClass = opts.wrap ? " seg-wrap" : "";
+    return (
+      '<div class="seg-field">' +
+        '<input type="hidden" name="' + esc(opts.name) + '" value="' + esc(opts.value) + '" />' +
+        '<div class="seg-group' + wrapClass + '" role="radiogroup" aria-label="' + esc(opts.ariaLabel || opts.name) + '">' +
+          opts.options.map(function (o) {
+            const act = o.value === opts.value;
+            return '<button type="button" role="radio" aria-checked="' + (act ? "true" : "false") + '" class="seg-btn' + (act ? " active" : "") + '" data-action="seg-pick" data-field="' + esc(opts.name) + '" data-value="' + esc(o.value) + '">' + esc(o.label) + '</button>';
+          }).join("") +
+        '</div>' +
+      '</div>'
+    );
   }
 
   function getPillar(id) {
@@ -452,10 +504,13 @@
     html += '<div class="card stack-sm">';
     html +=
       '<div class="row-between">' +
-        '<span class="eyebrow">' + year + '  |  Season ' + season.num + '</span>' +
-        '<div class="row">' +
-          '<button type="button" class="btn btn-xs btn-subtle" data-action="step-year" data-delta="-1">' + (year - 1) + '</button>' +
-          '<button type="button" class="btn btn-xs btn-subtle" data-action="step-year" data-delta="1">' + (year + 1) + '</button>' +
+        '<span class="eyebrow">Season ' + season.num + '</span>' +
+        '<div class="row" style="gap:6px;">' +
+          '<button type="button" class="btn btn-xs btn-subtle" aria-label="Previous year" data-action="step-year" data-delta="-1">&lt;</button>' +
+          '<select class="select select-compact" aria-label="Select year" data-action="jump-year-select">' +
+            renderYearOptions(year, Data.NAV_YEAR_MIN, Data.NAV_YEAR_MAX, false) +
+          '</select>' +
+          '<button type="button" class="btn btn-xs btn-subtle" aria-label="Next year" data-action="step-year" data-delta="1">&gt;</button>' +
         '</div>' +
       '</div>';
 
@@ -570,19 +625,19 @@
 
     let html = '<div class="stack">';
 
-    // Year selector strip (plain numbers, never duplicate "Year" labels)
-    const yearChoices = [];
-    for (let y = 2016; y <= 2030; y++) yearChoices.push(y);
+    // Year selector with native dropdown + prev/next for 1-tap 5 or 10 year jumps
     html +=
       '<div class="card stack-sm">' +
         '<div class="row-between">' +
           '<span class="eyebrow">Select year</span>' +
-          '<span class="serif-h2">' + year + '</span>' +
+          (year !== Data.CURRENT_YEAR ? '<button type="button" class="btn btn-xs btn-subtle" data-action="set-cursor-year" data-year="' + Data.CURRENT_YEAR + '">This year (' + Data.CURRENT_YEAR + ')</button>' : '<span class="soft">Current year</span>') +
         '</div>' +
-        '<div class="chip-scroll">' +
-          yearChoices.map(function (y) {
-            return '<button type="button" class="pill' + (y === year ? " active" : "") + '" data-action="set-cursor-year" data-year="' + y + '">' + y + '</button>';
-          }).join("") +
+        '<div class="row" style="gap:8px;">' +
+          '<button type="button" class="btn btn-sm btn-subtle" aria-label="Previous year" data-action="step-year" data-delta="-1">&lt;</button>' +
+          '<select class="select" aria-label="Jump to year" data-action="jump-year-select" style="flex:1;">' +
+            renderYearOptions(year, Data.NAV_YEAR_MIN, Data.NAV_YEAR_MAX, false) +
+          '</select>' +
+          '<button type="button" class="btn btn-sm btn-subtle" aria-label="Next year" data-action="step-year" data-delta="1">&gt;</button>' +
         '</div>' +
       '</div>';
 
@@ -917,19 +972,19 @@
     '</div></div>';
 
     if (state.ui.wheelCompareMode === "year") {
-      html += '<div class="row-wrap">' +
-        ["2026", "2027", "2028"].map(function (yr) {
-          const act = String(state.ui.wheelCompareTarget) === yr;
-          return '<button type="button" class="pill' + (act ? " active" : "") + '" data-action="set-compare-target" data-target="' + yr + '">' + yr + '</button>';
-        }).join("") +
-      '</div>';
+      html += '<div><label class="field-label" for="wheel-compare-year">Compare with year</label>' +
+        '<select id="wheel-compare-year" class="select" data-action="set-compare-target-select">' +
+          ["2026", "2027", "2028", "2029", "2030"].map(function (yr) {
+            return '<option value="' + yr + '"' + (String(state.ui.wheelCompareTarget) === yr ? " selected" : "") + '>' + yr + '</option>';
+          }).join("") +
+        '</select></div>';
     } else if (state.ui.wheelCompareMode === "season") {
-      html += '<div class="chip-scroll">' +
-        Data.SEASONS.map(function (s) {
-          const act = state.ui.wheelCompareTarget === s.id;
-          return '<button type="button" class="pill' + (act ? " active" : "") + '" data-action="set-compare-target" data-target="' + s.id + '">' + esc(s.short) + '</button>';
-        }).join("") +
-      '</div>';
+      html += '<div><label class="field-label" for="wheel-compare-season">Compare with season</label>' +
+        '<select id="wheel-compare-season" class="select" data-action="set-compare-target-select">' +
+          Data.SEASONS.map(function (s) {
+            return '<option value="' + s.id + '"' + (state.ui.wheelCompareTarget === s.id ? " selected" : "") + '>' + esc(s.label) + '</option>';
+          }).join("") +
+        '</select></div>';
     }
     html += '</section>';
 
@@ -978,14 +1033,37 @@
     });
     html += '</section>';
 
-    // Wheel reflection prompts (@keyforsuccessmind Slide 4)
+    // Wheel reflection prompts (structured pillar pickers, minimal typing)
+    const attnList = Array.isArray(seasonRec.wheelReflection.attentionTwo) ? seasonRec.wheelReflection.attentionTwo : [];
+    const impactPid = seasonRec.wheelReflection.biggestImpactPillarId || "";
     html +=
       '<section class="card stack-sm">' +
         '<span class="eyebrow">Wheel reflection</span>' +
-        '<label class="field-label" for="wr-two">Which two areas could use the most attention?</label>' +
-        '<input id="wr-two" class="input" type="text" value="' + esc(seasonRec.wheelReflection.attentionTwo || "") + '" placeholder="Name two pillars..." data-action="edit-wheel-reflection" data-field="attentionTwo" />' +
-        '<label class="field-label" for="wr-one">Which one, if things got better, would have the biggest positive impact on the rest of my life?</label>' +
-        '<textarea id="wr-one" class="textarea" data-action="edit-wheel-reflection" data-field="biggestImpact" placeholder="One honest answer...">' + esc(seasonRec.wheelReflection.biggestImpact || "") + '</textarea>' +
+        '<div>' +
+          '<div class="field-label">Which two areas could use the most attention? (' + attnList.length + ' of 2)</div>' +
+          '<div class="row-wrap" role="group" aria-label="Pick up to two pillars">' +
+            state.pillars.map(function (p) {
+              const picked = attnList.indexOf(p.id) >= 0;
+              return '<button type="button" class="pill' + (picked ? " active" : "") + '" data-action="toggle-attention-pillar" data-pillar="' + esc(p.id) + '">' +
+                '<span class="pill-dot" style="background:' + (picked ? "#FFFDF9" : esc(p.colour)) + '"></span>' +
+                esc(p.name) +
+              '</button>';
+            }).join("") +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<label class="field-label" for="wr-impact-pillar">Which one would have the biggest positive impact on the rest of my life?</label>' +
+          '<select id="wr-impact-pillar" class="select" data-action="select-biggest-impact-pillar">' +
+            '<option value="">Choose a pillar...</option>' +
+            state.pillars.map(function (p) {
+              return '<option value="' + esc(p.id) + '"' + (p.id === impactPid ? " selected" : "") + '>' + esc(p.name) + '</option>';
+            }).join("") +
+          '</select>' +
+        '</div>' +
+        '<div>' +
+          '<label class="field-label" for="wr-one">Optional note</label>' +
+          '<input id="wr-one" class="input" type="text" value="' + esc(seasonRec.wheelReflection.biggestImpact || "") + '" placeholder="Why that one matters most right now..." data-action="edit-wheel-reflection" data-field="biggestImpact" />' +
+        '</div>' +
       '</section>';
 
     html += '</div>';
@@ -1033,9 +1111,9 @@
                 '<button type="button" class="btn btn-xs' + (prefs.tone === "linen" ? " btn-primary" : " btn-subtle") + '" data-action="wp-tone" data-tone="linen">Linen</button>' +
               '</div>' +
             '</div>' +
-            '<label class="row-between"><span class="muted">Show proportional Wheel</span><input type="checkbox" ' + (prefs.showWheel ? "checked" : "") + ' data-action="wp-toggle" data-key="showWheel" /></label>' +
-            '<label class="row-between"><span class="muted">Show Active season intentions</span><input type="checkbox" ' + (prefs.showSeasonIntentions ? "checked" : "") + ' data-action="wp-toggle" data-key="showSeasonIntentions" /></label>' +
-            '<label class="row-between"><span class="muted">Show 10-year Commitment</span><input type="checkbox" ' + (prefs.showCommitment ? "checked" : "") + ' data-action="wp-toggle" data-key="showCommitment" /></label>' +
+            renderSwitchRow({ label: "Show proportional Wheel", checked: prefs.showWheel, action: "wp-toggle-switch", extra: 'data-key="showWheel"' }) +
+            renderSwitchRow({ label: "Show Active season intentions", checked: prefs.showSeasonIntentions, action: "wp-toggle-switch", extra: 'data-key="showSeasonIntentions"' }) +
+            renderSwitchRow({ label: "Show 10-year Commitment", checked: prefs.showCommitment, action: "wp-toggle-switch", extra: 'data-key="showCommitment"' }) +
             (prefs.showCommitment && state.commitments.length > 0
               ? '<select class="select" data-action="wp-commitment">' +
                   state.commitments.map(function (c) {
@@ -1169,39 +1247,95 @@
             seasonId: state.ui.cursorSeasonId,
             commitmentId: "",
             status: "active",
+            trackType: "ongoing",
             count: 0,
             hardDay: "",
             condition: "",
             privateOnLockScreen: false
           }
         : state.intentions.find(function (i) { return i.id === sheetPayload.id; });
+      const trackType = item.trackType || "ongoing";
+      const showSeason = item.horizon === "season";
+      const showCount = trackType === "ongoing";
+      const showHardDay = trackType === "ongoing" || trackType === "tick";
       title = isNew ? "Add intention" : "Edit intention";
       body =
         '<form class="stack" data-action="save-intention" data-id="' + esc(item.id) + '">' +
-          '<div><label class="field-label">Intention</label><input class="input" name="title" value="' + esc(item.title) + '" required placeholder="Write it plainly..." /></div>' +
-          '<div class="row">' +
-            '<div style="flex:1;"><label class="field-label">Pillar</label><select class="select" name="pillarId">' +
-              state.pillars.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === item.pillarId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") +
+          '<div><label class="field-label" for="int-title">Intention</label><input id="int-title" class="input" name="title" value="' + esc(item.title) + '" required placeholder="Write it plainly..." /></div>' +
+          '<div><label class="field-label" for="int-pillar">Pillar</label><select id="int-pillar" class="select" name="pillarId">' +
+            state.pillars.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === item.pillarId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") +
+          '</select></div>' +
+          '<div><div class="field-label">Horizon</div>' +
+            renderSegmented({
+              name: "horizon",
+              ariaLabel: "Horizon",
+              value: item.horizon,
+              options: [
+                { value: "season", label: "Season" },
+                { value: "year", label: "Whole year" }
+              ]
+            }) +
+          '</div>' +
+          '<div class="form-row">' +
+            '<div><label class="field-label" for="int-year">Year</label><select id="int-year" class="select" name="year">' +
+              renderYearOptions(item.year, Data.NAV_YEAR_MIN, Data.NAV_YEAR_MAX, false) +
             '</select></div>' +
-            '<div style="flex:1;"><label class="field-label">Horizon</label><select class="select" name="horizon">' +
-              '<option value="season"' + (item.horizon === "season" ? " selected" : "") + '>This season</option>' +
-              '<option value="year"' + (item.horizon === "year" ? " selected" : "") + '>Whole year</option>' +
+            '<div data-cond="season-wrap" class="' + (showSeason ? "" : "hidden-field") + '"><label class="field-label" for="int-season">Season</label><select id="int-season" class="select" name="seasonId">' +
+              Data.SEASONS.map(function (s) {
+                return '<option value="' + s.id + '"' + (s.id === item.seasonId ? " selected" : "") + '>' + esc(s.short) + '</option>';
+              }).join("") +
             '</select></div>' +
           '</div>' +
-          '<div><label class="field-label">Serves Commitment (optional)</label><select class="select" name="commitmentId">' +
+          '<div><div class="field-label">Tracking style</div>' +
+            renderSegmented({
+              name: "trackType",
+              ariaLabel: "Tracking style",
+              value: trackType,
+              wrap: true,
+              options: [
+                { value: "tick", label: "Tick" },
+                { value: "ongoing", label: "Ongoing (+1)" },
+                { value: "decision", label: "Decision" },
+                { value: "direction", label: "Direction" }
+              ]
+            }) +
+          '</div>' +
+          '<div data-cond="count-wrap" class="row-between ' + (showCount ? "" : "hidden-field") + '">' +
+            '<span class="field-label" style="margin:0;">Moves logged</span>' +
+            '<div class="stepper-row">' +
+              '<input type="hidden" name="count" value="' + (item.count || 0) + '" />' +
+              '<button type="button" class="stepper-btn" aria-label="Decrease count" data-action="stepper-step" data-delta="-1">-</button>' +
+              '<span class="stepper-val" data-stepper-val>' + (item.count || 0) + '</span>' +
+              '<button type="button" class="stepper-btn" aria-label="Increase count" data-action="stepper-step" data-delta="1">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div><div class="field-label">Status</div>' +
+            renderSegmented({
+              name: "status",
+              ariaLabel: "Status",
+              value: item.status,
+              wrap: true,
+              options: [
+                { value: "active", label: "Active" },
+                { value: "done", label: "Done" },
+                { value: "later", label: "Later" },
+                { value: "let_go", label: "Let go" }
+              ]
+            }) +
+          '</div>' +
+          '<div><label class="field-label" for="int-com">Serves Commitment (optional)</label><select id="int-com" class="select" name="commitmentId">' +
             '<option value="">None</option>' +
             state.commitments.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === item.commitmentId ? " selected" : "") + '>' + esc(c.text) + '</option>'; }).join("") +
           '</select></div>' +
-          '<div><label class="field-label">Hard-day version (counts the exact same)</label><input class="input" name="hardDay" value="' + esc(item.hardDay) + '" placeholder="Easiest version on a difficult day..." /></div>' +
-          '<div><label class="field-label">Condition (optional)</label><input class="input" name="condition" value="' + esc(item.condition) + '" placeholder="e.g. If ankle feels ready..." /></div>' +
-          '<div><label class="field-label">Status</label><select class="select" name="status">' +
-            ["active", "done", "later", "let_go"].map(function (st) {
-              const lbl = st === "active" ? "Active" : (st === "done" ? "Done" : (st === "later" ? "Later" : "Let go"));
-              return '<option value="' + st + '"' + (st === item.status ? " selected" : "") + '>' + lbl + '</option>';
-            }).join("") +
-          '</select></div>' +
-          '<label class="row-between"><span class="muted">Hide from Lock Screen wallpaper</span><input type="checkbox" name="privateOnLockScreen" ' + (item.privateOnLockScreen ? "checked" : "") + ' /></label>' +
-          '<div class="row-between">' +
+          '<div data-cond="hardday-wrap" class="' + (showHardDay ? "" : "hidden-field") + '"><label class="field-label" for="int-hardday">Hard-day version (counts the exact same)</label><input id="int-hardday" class="input" name="hardDay" value="' + esc(item.hardDay) + '" placeholder="Easiest version on a difficult day..." /></div>' +
+          '<div><label class="field-label" for="int-cond">Condition (optional)</label><input id="int-cond" class="input" name="condition" value="' + esc(item.condition) + '" placeholder="e.g. If ankle feels ready..." /></div>' +
+          renderSwitchRow({
+            name: "privateOnLockScreen",
+            label: "Hide from Lock Screen wallpaper",
+            checked: !!item.privateOnLockScreen,
+            action: "form-switch"
+          }) +
+          '<div class="sheet-footer">' +
             (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-intention" data-id="' + esc(item.id) + '">Remove</button>' : '<span></span>') +
             '<button type="submit" class="btn btn-primary">Save</button>' +
           '</div>' +
@@ -1211,24 +1345,44 @@
       const c = isNew
         ? { id: "", text: "", anchorYear: "2034", pillarId: state.pillars[0].id, isPrivate: false, cueWord: "", status: "active", cameTrueYear: "", imageDataUrl: "" }
         : state.commitments.find(function (x) { return x.id === sheetPayload.id; });
+      const showCue = !!c.isPrivate;
+      const showCameTrueYear = c.status === "came_true";
       title = isNew ? "Add Commitment" : "Edit Commitment";
       body =
         '<form class="stack" data-action="save-commitment" data-id="' + esc(c.id) + '">' +
-          '<div><label class="field-label">One-line Commitment</label><input class="input" name="text" value="' + esc(c.text) + '" required placeholder="e.g. Married by 40..." /></div>' +
-          '<div class="row">' +
-            '<div style="flex:1;"><label class="field-label">Anchor year</label><input class="input" name="anchorYear" type="number" min="2026" max="2060" value="' + esc(c.anchorYear) + '" required /></div>' +
-            '<div style="flex:1;"><label class="field-label">Pillar</label><select class="select" name="pillarId">' +
+          '<div><label class="field-label" for="com-text">One-line Commitment</label><input id="com-text" class="input" name="text" value="' + esc(c.text) + '" required placeholder="e.g. Married by 40..." /></div>' +
+          '<div class="form-row">' +
+            '<div><label class="field-label" for="com-anchor">Anchor year</label><select id="com-anchor" class="select" name="anchorYear">' +
+              renderYearOptions(c.anchorYear, Data.ANCHOR_YEAR_MIN, Data.ANCHOR_YEAR_MAX, true) +
+            '</select></div>' +
+            '<div><label class="field-label" for="com-pillar">Pillar</label><select id="com-pillar" class="select" name="pillarId">' +
               state.pillars.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === c.pillarId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") +
             '</select></div>' +
           '</div>' +
-          '<label class="row-between"><span class="muted">Private (Lock Screen shows cue word only)</span><input type="checkbox" name="isPrivate" ' + (c.isPrivate ? "checked" : "") + ' /></label>' +
-          '<div><label class="field-label">Lock Screen cue word</label><input class="input" name="cueWord" value="' + esc(c.cueWord) + '" placeholder="One quiet word, e.g. Home" /></div>' +
-          '<div><label class="field-label">Status</label><select class="select" name="status">' +
-            '<option value="active"' + (c.status === "active" ? " selected" : "") + '>Active</option>' +
-            '<option value="came_true"' + (c.status === "came_true" ? " selected" : "") + '>Came true</option>' +
-            '<option value="let_go"' + (c.status === "let_go" ? " selected" : "") + '>Let go</option>' +
+          '<div><div class="field-label">Status</div>' +
+            renderSegmented({
+              name: "status",
+              ariaLabel: "Status",
+              value: c.status,
+              options: [
+                { value: "active", label: "Active" },
+                { value: "came_true", label: "Came true" },
+                { value: "let_go", label: "Let go" }
+              ]
+            }) +
+          '</div>' +
+          '<div data-cond="cametrue-wrap" class="' + (showCameTrueYear ? "" : "hidden-field") + '"><label class="field-label" for="com-cametrue-year">Year it came true</label><select id="com-cametrue-year" class="select" name="cameTrueYear">' +
+            renderYearOptions(c.cameTrueYear || Data.CURRENT_YEAR, Data.NAV_YEAR_MIN, Data.NAV_YEAR_MAX, false) +
           '</select></div>' +
-          '<div class="row-between">' +
+          renderSwitchRow({
+            name: "isPrivate",
+            label: "Private (Lock Screen shows cue word only)",
+            checked: showCue,
+            action: "form-switch",
+            extra: 'data-controls="cue-wrap"'
+          }) +
+          '<div data-cond="cue-wrap" class="' + (showCue ? "" : "hidden-field") + '"><label class="field-label" for="com-cue">Lock Screen cue word</label><input id="com-cue" class="input" name="cueWord" value="' + esc(c.cueWord) + '" placeholder="One quiet word, e.g. Home" /></div>' +
+          '<div class="sheet-footer">' +
             (!isNew ? '<button type="button" class="btn btn-subtle btn-sm" data-action="delete-commitment" data-id="' + esc(c.id) + '">Remove</button>' : '<span></span>') +
             '<button type="submit" class="btn btn-primary">Save</button>' +
           '</div>' +
@@ -1453,12 +1607,12 @@
       openSheet("editCommitment", { id: btn.dataset.id });
     } else if (action === "delete-commitment") {
       const backup = JSON.stringify(state);
-      state.commitments = state.commitments.filter(function (c) { return c.id !== btn.dataset.id; });
+      Data.removeCommitmentCleanly(state, btn.dataset.id);
       save();
       closeSheet();
       render();
       showToast("Commitment removed.", function () {
-        state = JSON.parse(backup);
+        state = Data.normaliseState(JSON.parse(backup));
         save();
         render();
       });
@@ -1532,18 +1686,87 @@
       const backup = JSON.stringify(state);
       const pid = btn.dataset.pillar;
       const removed = state.pillars.find(function (x) { return x.id === pid; });
-      state.pillars = state.pillars.filter(function (x) { return x.id !== pid; });
-      if (state.ui.pillarFocus === pid) state.ui.pillarFocus = "all";
-      if (state.ui.selectedWheelPillarId === pid) state.ui.selectedWheelPillarId = state.pillars[0].id;
+      Data.removePillarCleanly(state, pid);
       save();
       render();
       if (activeSheet === "pillarsModal") renderSheet();
       showToast('Removed pillar "' + (removed ? removed.name : "") + '".', function () {
-        state = JSON.parse(backup);
+        state = Data.normaliseState(JSON.parse(backup));
         save();
         render();
         if (activeSheet === "pillarsModal") renderSheet();
       });
+    } else if (action === "seg-pick") {
+      const segField = btn.closest(".seg-field");
+      const form = btn.closest("form");
+      if (!segField) return;
+      const hidden = segField.querySelector('input[type="hidden"]');
+      const val = btn.dataset.value;
+      const field = btn.dataset.field;
+      if (hidden) hidden.value = val;
+      segField.querySelectorAll(".seg-btn").forEach(function (b) {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-checked", active ? "true" : "false");
+      });
+      if (form) {
+        if (field === "horizon") {
+          const sw = form.querySelector('[data-cond="season-wrap"]');
+          if (sw) sw.classList.toggle("hidden-field", val !== "season");
+        } else if (field === "trackType") {
+          const cw = form.querySelector('[data-cond="count-wrap"]');
+          if (cw) cw.classList.toggle("hidden-field", val !== "ongoing");
+          const hw = form.querySelector('[data-cond="hardday-wrap"]');
+          if (hw) hw.classList.toggle("hidden-field", val !== "ongoing" && val !== "tick");
+        } else if (field === "status") {
+          const ctw = form.querySelector('[data-cond="cametrue-wrap"]');
+          if (ctw) ctw.classList.toggle("hidden-field", val !== "came_true");
+        }
+      }
+    } else if (action === "form-switch") {
+      const wrap = btn.closest(".switch-wrap");
+      const form = btn.closest("form");
+      const next = btn.getAttribute("aria-checked") !== "true";
+      btn.setAttribute("aria-checked", next ? "true" : "false");
+      if (wrap) {
+        const hidden = wrap.querySelector('input[type="hidden"]');
+        if (hidden) hidden.value = next ? "1" : "0";
+      }
+      if (form && btn.dataset.controls) {
+        const cond = form.querySelector('[data-cond="' + btn.dataset.controls + '"]');
+        if (cond) cond.classList.toggle("hidden-field", !next);
+      }
+    } else if (action === "stepper-step") {
+      const row = btn.closest(".stepper-row");
+      if (!row) return;
+      const hidden = row.querySelector('input[type="hidden"]');
+      const valEl = row.querySelector("[data-stepper-val]");
+      const cur = parseInt(hidden ? hidden.value : "0", 10) || 0;
+      const delta = parseInt(btn.dataset.delta, 10) || 0;
+      const next = Math.max(0, Math.min(999, cur + delta));
+      if (hidden) hidden.value = String(next);
+      if (valEl) valEl.textContent = String(next);
+    } else if (action === "wp-toggle-switch") {
+      const key = btn.dataset.key;
+      if (key) {
+        state.ui.wallpaperPrefs[key] = !state.ui.wallpaperPrefs[key];
+        save();
+        renderSheet();
+      }
+    } else if (action === "toggle-attention-pillar") {
+      const rec = Data.ensureSeason(state, state.ui.cursorYear, state.ui.cursorSeasonId);
+      const pid = btn.dataset.pillar;
+      let list = Array.isArray(rec.wheelReflection.attentionTwo) ? rec.wheelReflection.attentionTwo.slice() : [];
+      const idx = list.indexOf(pid);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        if (list.length >= 2) list.shift();
+        list.push(pid);
+      }
+      rec.wheelReflection.attentionTwo = list;
+      save();
+      render();
     } else if (action === "wp-tone") {
       state.ui.wallpaperPrefs.tone = btn.dataset.tone;
       save();
@@ -1656,7 +1879,22 @@
     const action = el.dataset.action;
     if (!action) return;
 
-    if (action === "wp-toggle") {
+    if (action === "jump-year-select") {
+      const yr = parseInt(el.value, 10);
+      if (!isNaN(yr)) {
+        state.ui.cursorYear = yr;
+        save();
+        render();
+      }
+    } else if (action === "set-compare-target-select") {
+      state.ui.wheelCompareTarget = el.value;
+      save();
+      render();
+    } else if (action === "select-biggest-impact-pillar") {
+      const rec = Data.ensureSeason(state, state.ui.cursorYear, state.ui.cursorSeasonId);
+      rec.wheelReflection.biggestImpactPillarId = el.value;
+      save();
+    } else if (action === "wp-toggle") {
       state.ui.wallpaperPrefs[el.dataset.key] = !!el.checked;
       save();
       renderSheet();
@@ -1681,18 +1919,22 @@
       reader.onload = function (e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.pillars)) {
-            showToast("That file does not look like a Ledger backup.");
+          if (!parsed || !Array.isArray(parsed.pillars) || parsed.pillars.length < 1) {
+            showToast("That file could not be read, so nothing changed.");
             return;
           }
           if (!window.confirm("Restore this backup and replace current records on this phone?")) return;
-          state = parsed;
-          save();
+          const res = Data.importState(parsed);
+          if (!res.ok) {
+            showToast(res.error || "That file could not be read, so nothing changed.");
+            return;
+          }
+          state = res.state;
           closeSheet();
           render();
           showToast("Backup restored.");
         } catch (err) {
-          showToast("Could not read that JSON file.");
+          showToast("That file could not be read, so nothing changed.");
         }
       };
       reader.readAsText(file);
@@ -1745,32 +1987,36 @@
     } else if (action === "save-intention") {
       const fd = new FormData(form);
       const id = form.dataset.id;
+      const horizon = String(fd.get("horizon") || "season");
+      const trackType = String(fd.get("trackType") || "ongoing");
+      const yearVal = parseInt(String(fd.get("year") || state.ui.cursorYear), 10) || state.ui.cursorYear;
+      const seasonVal = horizon === "season" ? String(fd.get("seasonId") || state.ui.cursorSeasonId) : "s1";
+      const countVal = trackType === "ongoing" ? Math.max(0, parseInt(String(fd.get("count") || "0"), 10) || 0) : 0;
       const payload = {
         id: id || Data.makeId("int"),
         title: String(fd.get("title") || "").trim(),
         pillarId: String(fd.get("pillarId") || state.pillars[0].id),
-        horizon: String(fd.get("horizon") || "season"),
-        year: state.ui.cursorYear,
-        seasonId: state.ui.cursorSeasonId,
+        horizon: horizon,
+        year: yearVal,
+        seasonId: seasonVal,
         commitmentId: String(fd.get("commitmentId") || ""),
         status: String(fd.get("status") || "active"),
-        hardDay: String(fd.get("hardDay") || "").trim(),
+        trackType: trackType,
+        count: countVal,
+        hardDay: (trackType === "ongoing" || trackType === "tick") ? String(fd.get("hardDay") || "").trim() : "",
         condition: String(fd.get("condition") || "").trim(),
-        privateOnLockScreen: !!fd.get("privateOnLockScreen")
+        privateOnLockScreen: String(fd.get("privateOnLockScreen") || "0") === "1"
       };
       if (!payload.title) return;
       if (id) {
         const idx = state.intentions.findIndex(function (i) { return i.id === id; });
         if (idx >= 0) {
-          payload.count = state.intentions[idx].count || 0;
-          payload.year = state.intentions[idx].year;
-          payload.seasonId = state.intentions[idx].seasonId;
           state.intentions[idx] = payload;
         }
       } else {
-        payload.count = 0;
         state.intentions.unshift(payload);
       }
+      state = Data.normaliseState(state);
       save();
       closeSheet();
       render();
@@ -1778,19 +2024,20 @@
     } else if (action === "save-commitment") {
       const fd = new FormData(form);
       const id = form.dataset.id;
+      const isPrivate = String(fd.get("isPrivate") || "0") === "1";
+      const status = String(fd.get("status") || "active");
       const payload = {
         id: id || Data.makeId("com"),
         text: String(fd.get("text") || "").trim(),
         anchorYear: String(fd.get("anchorYear") || "2034").trim(),
         pillarId: String(fd.get("pillarId") || state.pillars[0].id),
-        isPrivate: !!fd.get("isPrivate"),
-        cueWord: String(fd.get("cueWord") || "").trim(),
-        status: String(fd.get("status") || "active"),
-        cameTrueYear: "",
+        isPrivate: isPrivate,
+        cueWord: isPrivate ? String(fd.get("cueWord") || "").trim() : "",
+        status: status,
+        cameTrueYear: status === "came_true" ? String(fd.get("cameTrueYear") || Data.CURRENT_YEAR) : "",
         imageDataUrl: ""
       };
       if (!payload.text) return;
-      if (payload.status === "came_true") payload.cameTrueYear = String(Data.CURRENT_YEAR);
       if (id) {
         const idx = state.commitments.findIndex(function (c) { return c.id === id; });
         if (idx >= 0) {
@@ -1800,6 +2047,7 @@
       } else {
         state.commitments.push(payload);
       }
+      state = Data.normaliseState(state);
       save();
       closeSheet();
       render();
