@@ -592,6 +592,91 @@
     };
   }
 
+  // Stable order: items with a numeric order sort by it (keeping array order on ties);
+  // items without one keep their array position after the ordered ones.
+  function sortAndIndexByOrder(list) {
+    const decorated = list.map(function (item, idx) { return { item: item, idx: idx }; });
+    decorated.sort(function (a, b) {
+      const ao = a.item.order;
+      const bo = b.item.order;
+      if (ao == null && bo == null) return a.idx - b.idx;
+      if (ao == null) return 1;
+      if (bo == null) return -1;
+      if (ao !== bo) return ao - bo;
+      return a.idx - b.idx;
+    });
+    list.length = 0;
+    decorated.forEach(function (e, idx) {
+      e.item.order = idx;
+      list.push(e.item);
+    });
+    return list;
+  }
+
+  function reindexOrder(list) {
+    list.forEach(function (item, idx) { item.order = idx; });
+    return list;
+  }
+
+  // Reorder a visible subset of a list in place, leaving every other item where it is.
+  function reorderSubset(list, orderedIds) {
+    const idSet = new Set(orderedIds);
+    const byId = {};
+    list.forEach(function (item) { byId[item.id] = item; });
+    const queue = orderedIds.filter(function (id) { return !!byId[id]; });
+    for (let i = 0; i < list.length; i++) {
+      if (idSet.has(list[i].id) && queue.length > 0) {
+        list[i] = byId[queue.shift()];
+      }
+    }
+    return reindexOrder(list);
+  }
+
+  function reorderCommitments(state, orderedIds) {
+    return reorderSubset(state.commitments, orderedIds);
+  }
+
+  function reorderIntentions(state, orderedIds) {
+    return reorderSubset(state.intentions, orderedIds);
+  }
+
+  function reorderWhoLines(state, orderedIndexes) {
+    const src = Array.isArray(state.whoIWantToBe) ? state.whoIWantToBe : [];
+    const next = [];
+    orderedIndexes.forEach(function (i) {
+      if (typeof src[i] === "string" && next.length < src.length) next.push(src[i]);
+    });
+    if (next.length === src.length) state.whoIWantToBe = next;
+    return state.whoIWantToBe;
+  }
+
+  // Move an intention before beforeId (or to the end), optionally re-linking it to a Commitment.
+  function moveIntention(state, intentionId, opts) {
+    const options = opts || {};
+    const list = state.intentions;
+    const from = list.findIndex(function (i) { return i.id === intentionId; });
+    if (from < 0) return false;
+    const item = list.splice(from, 1)[0];
+    if (options.commitmentId !== undefined) {
+      const ok = options.commitmentId === "" || state.commitments.some(function (c) { return c.id === options.commitmentId; });
+      item.commitmentId = ok ? options.commitmentId : "";
+    }
+    if (options.seasonId && SEASON_IDS.indexOf(options.seasonId) >= 0) {
+      item.seasonId = options.seasonId;
+      item.horizon = "season";
+      if (typeof options.year === "number") item.year = options.year;
+    } else if (options.horizon === "year") {
+      item.horizon = "year";
+      item.seasonId = "s1";
+      if (typeof options.year === "number") item.year = options.year;
+    }
+    let to = options.beforeId ? list.findIndex(function (i) { return i.id === options.beforeId; }) : -1;
+    if (to < 0) to = list.length;
+    list.splice(to, 0, item);
+    reindexOrder(list);
+    return true;
+  }
+
   function normaliseState(raw) {
     try {
       if (!raw || typeof raw !== "object" || !Array.isArray(raw.pillars) || raw.pillars.length < 1) {
@@ -647,10 +732,12 @@
             cueWord: isPrivate ? cleanStr(c.cueWord, 24) : "",
             status: status,
             cameTrueYear: cameTrueYear,
+            order: typeof c.order === "number" && isFinite(c.order) ? c.order : null,
             imageDataUrl: typeof c.imageDataUrl === "string" && c.imageDataUrl.indexOf("data:image/") === 0 ? c.imageDataUrl : ""
           });
         });
       }
+      sortAndIndexByOrder(commitments);
       const commitmentIds = new Set(commitments.map(function (c) { return c.id; }));
 
       // 3. Intentions
@@ -685,10 +772,13 @@
             count: count,
             hardDay: cleanStr(i.hardDay, 160),
             condition: cleanStr(i.condition, 160),
-            privateOnLockScreen: !!i.privateOnLockScreen
+            privateOnLockScreen: !!i.privateOnLockScreen,
+            order: typeof i.order === "number" && isFinite(i.order) ? i.order : null
           });
         });
       }
+
+      sortAndIndexByOrder(intentions);
 
       // 4. Years
       const years = {};
@@ -1006,6 +1096,10 @@
     importState: importState,
     removePillarCleanly: removePillarCleanly,
     removeCommitmentCleanly: removeCommitmentCleanly,
+    reorderCommitments: reorderCommitments,
+    reorderIntentions: reorderIntentions,
+    reorderWhoLines: reorderWhoLines,
+    moveIntention: moveIntention,
     ensureYear: ensureYear,
     ensureSeason: ensureSeason,
     makeId: makeId

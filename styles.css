@@ -1064,3 +1064,150 @@ textarea,
 .hidden-field {
   display: none !important;
 }
+
+
+/* Notion-style direct manipulation: drag handles, tap to edit */
+.drag-handle {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #A89E90;
+  border-radius: 8px;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.drag-handle:active {
+  color: var(--accent);
+  background: var(--linen);
+}
+
+.drag-row {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 4px;
+  padding-left: 4px;
+}
+
+.drag-row > .drag-handle {
+  margin-top: 2px;
+}
+
+.drag-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tap-edit,
+.intention-item[data-action="edit-intention"],
+.project-link-row[data-action="edit-intention"] {
+  cursor: pointer;
+}
+
+.project-link-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 6px 2px 0;
+  border-radius: 9px;
+  min-width: 0;
+}
+
+.project-link-row:active {
+  background: var(--linen);
+}
+
+.project-link-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.project-link-row.is-done .project-link-title {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+.who-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.who-line-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.season-group-head {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.drop-empty {
+  padding: 4px 0 2px 38px;
+}
+
+.drag-source {
+  opacity: 0.38;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 95;
+  pointer-events: none;
+  margin: 0;
+  box-shadow: 0 14px 30px rgba(36, 32, 27, 0.2);
+  background: var(--surface);
+  border-radius: 12px;
+  opacity: 0.97;
+  transition: none;
+}
+
+body.is-dragging {
+  cursor: grabbing;
+}
+
+.drop-target-card {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--accent-soft) !important;
+}
+
+.drop-line {
+  position: fixed;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  z-index: 94;
+  pointer-events: none;
+}

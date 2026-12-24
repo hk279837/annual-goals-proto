@@ -11,6 +11,7 @@
   let yearTurnStep = 0;
   let undoTimer = null;
   let undoSnapshot = null;
+  let suppressNextClick = false;
 
   const $topbar = document.getElementById("topbar");
   const $main = document.getElementById("main-content");
@@ -88,6 +89,17 @@
 
   function getCommitment(id) {
     return state.commitments.find(function (c) { return c.id === id; }) || null;
+  }
+
+  const GRIP_SVG =
+    '<svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true" focusable="false">' +
+      '<circle cx="3.5" cy="3" r="1.5" fill="currentColor"/><circle cx="8.5" cy="3" r="1.5" fill="currentColor"/>' +
+      '<circle cx="3.5" cy="9" r="1.5" fill="currentColor"/><circle cx="8.5" cy="9" r="1.5" fill="currentColor"/>' +
+      '<circle cx="3.5" cy="15" r="1.5" fill="currentColor"/><circle cx="8.5" cy="15" r="1.5" fill="currentColor"/>' +
+    '</svg>';
+
+  function renderDragHandle(kind, id, label) {
+    return '<button type="button" class="drag-handle" data-drag-kind="' + kind + '" data-drag-id="' + esc(id) + '" aria-label="' + esc(label) + '">' + GRIP_SVG + '</button>';
   }
 
   function isStandalone() {
@@ -553,7 +565,9 @@
         const pillar = getPillar(item.pillarId);
         const linkedC = getCommitment(item.commitmentId);
         html +=
-          '<div class="intention-item' + (item.status === "done" ? " is-done" : "") + '">' +
+          '<div class="intention-item drag-row' + (item.status === "done" ? " is-done" : "") + '" data-drag-item="project" data-project-row data-id="' + esc(item.id) + '" data-project-group="season" data-action="edit-intention">' +
+            renderDragHandle("project", item.id, "Drag to reorder " + item.title) +
+            '<div class="drag-row-body">' +
             '<div class="row-between">' +
               '<span class="row" style="gap:6px;">' +
                 '<span class="pill-dot" style="background:' + esc(pillar.colour) + '"></span>' +
@@ -571,6 +585,7 @@
                 '<button type="button" class="btn btn-xs btn-subtle" data-action="toggle-done" data-id="' + esc(item.id) + '">' + (item.status === "done" ? "Reopen" : "Done") + '</button>' +
               '</div>' +
               '<button type="button" class="btn btn-xs btn-ghost" data-action="edit-intention" data-id="' + esc(item.id) + '">Edit</button>' +
+            '</div>' +
             '</div>' +
           '</div>';
       });
@@ -630,6 +645,18 @@
     return html;
   }
 
+  function renderYearProjectRows(list, groupKey) {
+    if (list.length === 0) return '<div class="soft drop-empty">No projects here yet. Drag one in.</div>';
+    return '<div class="stack-sm year-project-list">' + list.map(function (item) {
+      const pillar = getPillar(item.pillarId);
+      return '<div class="project-link-row' + (item.status === "done" ? " is-done" : "") + '" data-drag-item="project" data-project-row data-id="' + esc(item.id) + '" data-project-group="' + esc(groupKey) + '" data-action="edit-intention">' +
+        renderDragHandle("project", item.id, "Drag to move " + item.title) +
+        '<span class="pill-dot" style="background:' + esc(pillar.colour) + '"></span>' +
+        '<span class="project-link-title">' + esc(item.title) + '</span>' +
+      '</div>';
+    }).join("") + '</div>';
+  }
+
   function renderLedgerYear() {
     const year = state.ui.cursorYear;
     const rec = Data.ensureYear(state, year);
@@ -679,6 +706,15 @@
           '<textarea id="yr-exp" class="textarea" data-action="edit-year-experiences" placeholder="Places, skills, people to reconnect with...">' + esc((rec.opening.experiences || []).join("\n")) + '</textarea>' +
         '</section>';
 
+      // Whole-year projects
+      const wholeYearItems = state.intentions.filter(function (i) {
+        return i.year === year && i.horizon === "year" && (state.ui.pillarFocus === "all" || i.pillarId === state.ui.pillarFocus);
+      });
+      html += '<section class="card stack-sm season-group" data-drop-season="year" data-drop-year="' + year + '">' +
+        '<div class="row-between"><span class="eyebrow">Whole year projects</span><span class="pill">' + wholeYearItems.length + '</span></div>' +
+        renderYearProjectRows(wholeYearItems, "year") +
+      '</section>';
+
       // Six seasons overview
       html += '<section class="stack-sm"><span class="eyebrow">Six seasons of ' + year + '</span>';
       Data.SEASONS.forEach(function (s) {
@@ -687,13 +723,18 @@
           return i.year === year && i.seasonId === s.id && (state.ui.pillarFocus === "all" || i.pillarId === state.ui.pillarFocus);
         }).length;
         html +=
-          '<button type="button" class="card row-between" style="text-align:left;width:100%;" data-action="zoom-into-season" data-season="' + s.id + '">' +
-            '<div>' +
-              '<div class="eyebrow">Season ' + s.num + '  |  ' + esc(s.label) + '</div>' +
-              '<div class="muted" style="margin-top:3px;">' + esc(sRec.summary || "Tap to open this season") + '</div>' +
-            '</div>' +
-            '<span class="pill">' + count + '</span>' +
-          '</button>';
+          '<div class="card stack-sm season-group" data-drop-season="' + s.id + '" data-drop-year="' + year + '">' +
+            '<button type="button" class="row-between season-group-head" data-action="zoom-into-season" data-season="' + s.id + '">' +
+              '<div>' +
+                '<div class="eyebrow">Season ' + s.num + '  |  ' + esc(s.label) + '</div>' +
+                '<div class="muted" style="margin-top:3px;">' + esc(sRec.summary || "Tap to open this season") + '</div>' +
+              '</div>' +
+              '<span class="pill">' + count + '</span>' +
+            '</button>' +
+            renderYearProjectRows(state.intentions.filter(function (i) {
+              return i.year === year && i.horizon !== "year" && i.seasonId === s.id && (state.ui.pillarFocus === "all" || i.pillarId === state.ui.pillarFocus);
+            }), "season:" + s.id) +
+          '</div>';
       });
       html += '</section>';
 
@@ -809,8 +850,11 @@
         (whoLines.length === 0
           ? '<p class="muted" style="margin:0;">A few quiet lines on the person you want to be.</p>'
           : '<div class="stack-sm" style="gap:6px;margin-top:2px;">' +
-              whoLines.map(function (line) {
-                return '<div style="font-family:var(--serif);font-size:17px;line-height:1.35;color:var(--ink);">' + esc(line) + '</div>';
+              whoLines.map(function (line, idx) {
+                return '<div class="who-line" data-drag-item="who" data-id="' + idx + '">' +
+                  renderDragHandle("who", String(idx), "Drag to reorder line") +
+                  '<button type="button" class="who-line-text" data-action="edit-who-to-be">' + esc(line) + '</button>' +
+                '</div>';
               }).join("") +
             '</div>') +
       '</section>';
@@ -834,9 +878,12 @@
         const statusLabel = c.status === "came_true" ? "Came true" : (c.status === "let_go" ? "Let go" : "Active");
 
         html +=
-          '<section class="card stack-sm">' +
+          '<section class="card stack-sm commitment-card tap-edit" data-drag-item="commitment" data-id="' + esc(c.id) + '" data-drop-commitment="' + esc(c.id) + '" data-action="edit-commitment">' +
             '<div class="row-between">' +
-              '<span class="row" style="gap:6px;"><span class="pill-dot" style="background:' + esc(pillar.colour) + '"></span><span class="soft">' + esc(pillar.name) + '  |  ' + esc(c.anchorYear) + (dist ? ' (' + esc(dist) + ')' : '') + '</span></span>' +
+              '<span class="row" style="gap:4px;">' +
+                renderDragHandle("commitment", c.id, "Drag to reorder " + c.text) +
+                '<span class="pill-dot" style="background:' + esc(pillar.colour) + '"></span><span class="soft">' + esc(pillar.name) + '  |  ' + esc(c.anchorYear) + (dist ? ' (' + esc(dist) + ')' : '') + '</span>' +
+              '</span>' +
               '<span class="pill" style="font-size:11px;padding:2px 8px;">' + statusLabel + '</span>' +
             '</div>' +
             '<div class="serif-h2">' + esc(c.text) + '</div>' +
@@ -846,9 +893,14 @@
             '<div class="eyebrow">Projects serving this (' + linkedIntentions.length + ')</div>' +
             (linkedIntentions.length === 0
               ? '<div class="soft">No active Season or Year projects linked yet.</div>'
-              : '<div class="stack-sm">' + linkedIntentions.map(function (i) {
-                  return '<div class="row-between"><span class="muted">' + esc(i.title) + '</span><span class="soft">' + i.year + '</span></div>';
+              : '<div class="stack-sm project-serving-list">' + linkedIntentions.map(function (i) {
+                  return '<div class="project-link-row" data-drag-item="project" data-project-row data-id="' + esc(i.id) + '" data-project-group="commitment:' + esc(c.id) + '" data-action="edit-intention">' +
+                    renderDragHandle("project", i.id, "Drag to move " + i.title) +
+                    '<span class="project-link-title">' + esc(i.title) + '</span>' +
+                    '<span class="soft">' + i.year + '</span>' +
+                  '</div>';
                 }).join("") + '</div>') +
+            '<div><button type="button" class="btn btn-xs btn-subtle" data-action="add-project-for-commitment" data-id="' + esc(c.id) + '">+ Add project</button></div>' +
             '<div class="row-between" style="margin-top:4px;">' +
               '<button type="button" class="btn btn-xs btn-subtle" data-action="edit-commitment" data-id="' + esc(c.id) + '">Edit</button>' +
               (c.status === "active"
@@ -1289,11 +1341,11 @@
         ? {
             id: "",
             title: "",
-            pillarId: state.pillars[0].id,
+            pillarId: (sheetPayload && sheetPayload.pillarId) || state.pillars[0].id,
             horizon: "season",
             year: state.ui.cursorYear,
             seasonId: state.ui.cursorSeasonId,
-            commitmentId: "",
+            commitmentId: (sheetPayload && sheetPayload.commitmentId) || "",
             status: "active",
             trackType: "ongoing",
             count: 0,
@@ -1448,6 +1500,14 @@
     $sheetRoot.classList.add("open");
     $sheetRoot.setAttribute("aria-hidden", "false");
 
+    if (activeSheet === "editWhoToBe") {
+      const ta = document.getElementById("who-lines-input");
+      if (ta) {
+        ta.focus();
+        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* ignore */ }
+      }
+    }
+
     if (activeSheet === "phone") {
       const canvas = document.getElementById("wallpaper-canvas");
       if (canvas) Wallpaper.renderWallpaper(canvas, state);
@@ -1481,6 +1541,12 @@
       closeSheet();
       return;
     }
+
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      if (!ev.target.closest(".toast-root")) return;
+    }
+    if (ev.target.closest(".drag-handle")) return;
 
     const btn = ev.target.closest("[data-action]");
     if (!btn) return;
@@ -1638,6 +1704,9 @@
       render();
     } else if (action === "new-intention") {
       openSheet("editIntention", {});
+    } else if (action === "add-project-for-commitment") {
+      const com = getCommitment(btn.dataset.id);
+      openSheet("editIntention", com ? { commitmentId: com.id, pillarId: com.pillarId } : {});
     } else if (action === "edit-intention") {
       openSheet("editIntention", { id: btn.dataset.id });
     } else if (action === "delete-intention") {
@@ -2114,6 +2183,296 @@
     }
   });
 
+/* ==================== POINTER DRAG AND DROP (iOS Safari safe) ==================== */
+
+  let dragState = null;
+  let dragGhost = null;
+  let dropLine = null;
+  let autoScrollTimer = null;
+  let autoScrollDir = 0;
+
+  function clearDropMarks() {
+    document.querySelectorAll(".drop-target-card").forEach(function (el) { el.classList.remove("drop-target-card"); });
+    if (dropLine) { dropLine.remove(); dropLine = null; }
+  }
+
+  function showDropLine(targetEl, before) {
+    if (dropLine) dropLine.remove();
+    const r = targetEl.getBoundingClientRect();
+    dropLine = document.createElement("div");
+    dropLine.className = "drop-line";
+    dropLine.style.left = r.left + "px";
+    dropLine.style.width = r.width + "px";
+    dropLine.style.top = (before ? r.top - 3 : r.bottom + 1) + "px";
+    document.body.appendChild(dropLine);
+  }
+
+  function startDragVisual(ds) {
+    ds.active = true;
+    const r = ds.item.getBoundingClientRect();
+    ds.offsetX = ds.startX - r.left;
+    ds.offsetY = ds.startY - r.top;
+    dragGhost = ds.item.cloneNode(true);
+    dragGhost.classList.add("drag-ghost");
+    dragGhost.removeAttribute("data-action");
+    dragGhost.style.width = r.width + "px";
+    dragGhost.style.left = "0px";
+    dragGhost.style.top = "0px";
+    document.body.appendChild(dragGhost);
+    ds.item.classList.add("drag-source");
+    document.body.classList.add("is-dragging");
+    moveGhost(ds.lastX, ds.lastY);
+    autoScrollTimer = setInterval(function () {
+      if (autoScrollDir !== 0) {
+        window.scrollBy(0, autoScrollDir * 9);
+        if (dragState && dragState.active) updateDropTarget(dragState.lastX, dragState.lastY);
+      }
+    }, 16);
+  }
+
+  function moveGhost(x, y) {
+    if (!dragGhost || !dragState) return;
+    const gx = x - dragState.offsetX;
+    const gy = y - dragState.offsetY;
+    dragGhost.style.transform = "translate3d(" + gx + "px, " + gy + "px, 0) scale(1.02)";
+  }
+
+  function elementUnder(x, y) {
+    if (dragGhost) dragGhost.style.visibility = "hidden";
+    const cx = Math.max(1, Math.min(window.innerWidth - 2, x));
+    const cy = Math.max(1, Math.min(window.innerHeight - 2, y));
+    const el = document.elementFromPoint(cx, cy);
+    if (dragGhost) dragGhost.style.visibility = "";
+    return el;
+  }
+
+  function groupMembers(selector) {
+    return Array.prototype.slice.call(document.querySelectorAll(selector));
+  }
+
+  function updateDropTarget(x, y) {
+    const ds = dragState;
+    clearDropMarks();
+    ds.drop = null;
+    const el = elementUnder(x, y);
+    if (!el) return;
+    // Over the bottom nav or top bar: keep the last valid drop target so releasing near an edge still lands.
+    if (el.closest(".bottom-nav, .topbar") && ds.lastDrop) {
+      ds.drop = ds.lastDrop;
+      if (ds.lastDropEl && ds.lastDrop.type !== "reorder") ds.lastDropEl.classList.add("drop-target-card");
+      return;
+    }
+
+    if (ds.kind === "who" || ds.kind === "commitment") {
+      const sel = '[data-drag-item="' + ds.kind + '"]';
+      const target = el.closest(sel);
+      if (!target || target === ds.item) return;
+      const r = target.getBoundingClientRect();
+      const before = y < r.top + r.height / 2;
+      showDropLine(target, before);
+      ds.drop = { type: "reorder", targetId: target.dataset.id, before: before };
+      return;
+    }
+
+    // Projects
+    const sourceGroup = ds.item.dataset.projectGroup || "";
+    const row = el.closest("[data-project-row]");
+    const rowGroup = row ? row.dataset.projectGroup : "";
+
+    if (sourceGroup.indexOf("commitment:") === 0) {
+      const card = el.closest("[data-drop-commitment]");
+      if (!card) return;
+      const targetCom = card.dataset.dropCommitment;
+      if (row && rowGroup === sourceGroup && row !== ds.item) {
+        const r = row.getBoundingClientRect();
+        const before = y < r.top + r.height / 2;
+        showDropLine(row, before);
+        ds.drop = { type: "reorder", targetId: row.dataset.id, before: before, group: sourceGroup };
+      } else if (targetCom !== sourceGroup.slice("commitment:".length)) {
+        card.classList.add("drop-target-card");
+        let beforeId = null;
+        if (row && rowGroup === "commitment:" + targetCom && row !== ds.item) {
+          const r = row.getBoundingClientRect();
+          if (y < r.top + r.height / 2) beforeId = row.dataset.id;
+          else {
+            const rows = groupMembers('[data-project-row][data-project-group="commitment:' + targetCom + '"]');
+            const idx = rows.indexOf(row);
+            beforeId = idx >= 0 && idx + 1 < rows.length ? rows[idx + 1].dataset.id : null;
+          }
+        }
+        ds.drop = { type: "commitment", commitmentId: targetCom, beforeId: beforeId };
+      }
+      return;
+    }
+
+    if (sourceGroup.indexOf("season:") === 0 || sourceGroup === "year") {
+      const block = el.closest("[data-drop-season]");
+      if (!block) return;
+      const targetSeason = block.dataset.dropSeason;
+      const targetGroup = targetSeason === "year" ? "year" : "season:" + targetSeason;
+      if (row && rowGroup === sourceGroup && row !== ds.item) {
+        const r = row.getBoundingClientRect();
+        const before = y < r.top + r.height / 2;
+        showDropLine(row, before);
+        ds.drop = { type: "reorder", targetId: row.dataset.id, before: before, group: sourceGroup };
+      } else if (targetGroup !== sourceGroup) {
+        block.classList.add("drop-target-card");
+        let beforeId = null;
+        if (row && rowGroup === targetGroup && row !== ds.item) {
+          const r = row.getBoundingClientRect();
+          if (y < r.top + r.height / 2) beforeId = row.dataset.id;
+        }
+        ds.drop = { type: "season", seasonId: targetSeason, year: parseInt(block.dataset.dropYear, 10), beforeId: beforeId };
+      }
+      return;
+    }
+
+    // Season view list: reorder only
+    if (row && row !== ds.item && rowGroup === sourceGroup) {
+      const r = row.getBoundingClientRect();
+      const before = y < r.top + r.height / 2;
+      showDropLine(row, before);
+      ds.drop = { type: "reorder", targetId: row.dataset.id, before: before, group: sourceGroup };
+    }
+    if (ds.drop) {
+      ds.lastDrop = ds.drop;
+      ds.lastDropEl = document.querySelector(".drop-target-card");
+    }
+  }
+
+  function reorderedIds(kind, selector, fromId, targetId, before) {
+    const ids = groupMembers(selector).map(function (el) { return el.dataset.id; });
+    const without = ids.filter(function (id) { return id !== fromId; });
+    let idx = without.indexOf(targetId);
+    if (idx < 0) return null;
+    if (!before) idx += 1;
+    without.splice(idx, 0, fromId);
+    return without;
+  }
+
+  function neighbourAfterDrop(group, targetId, before, movingId) {
+    if (before) return targetId;
+    const rows = groupMembers('[data-project-row][data-project-group="' + group + '"]').filter(function (el) { return el.dataset.id !== movingId; });
+    const idx = rows.findIndex(function (el) { return el.dataset.id === targetId; });
+    return idx >= 0 && idx + 1 < rows.length ? rows[idx + 1].dataset.id : null;
+  }
+
+  function finishDrag(commit) {
+    const ds = dragState;
+    dragState = null;
+    if (autoScrollTimer) { clearInterval(autoScrollTimer); autoScrollTimer = null; }
+    autoScrollDir = 0;
+    const drop = ds && ds.drop;
+    clearDropMarks();
+    if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+    document.body.classList.remove("is-dragging");
+    if (!ds) return;
+    if (ds.item) ds.item.classList.remove("drag-source");
+    if (!ds.active) return;
+    suppressNextClick = true;
+    setTimeout(function () { suppressNextClick = false; }, 350);
+    if (!commit || !drop) return;
+
+    if (ds.kind === "who") {
+      const ids = reorderedIds("who", '[data-drag-item="who"]', ds.id, drop.targetId, drop.before);
+      if (!ids) return;
+      Data.reorderWhoLines(state, ids.map(function (s) { return parseInt(s, 10); }));
+      save();
+      render();
+      return;
+    }
+    if (ds.kind === "commitment") {
+      const ids = reorderedIds("commitment", '[data-drag-item="commitment"]', ds.id, drop.targetId, drop.before);
+      if (!ids) return;
+      Data.reorderCommitments(state, ids);
+      save();
+      render();
+      return;
+    }
+
+    // Projects
+    if (drop.type === "reorder") {
+      const beforeId = neighbourAfterDrop(drop.group, drop.targetId, drop.before, ds.id);
+      Data.moveIntention(state, ds.id, { beforeId: beforeId });
+      save();
+      render();
+    } else if (drop.type === "commitment") {
+      const backup = JSON.stringify(state);
+      const target = getCommitment(drop.commitmentId);
+      Data.moveIntention(state, ds.id, { commitmentId: drop.commitmentId, beforeId: drop.beforeId });
+      save();
+      render();
+      showToast('Moved to "' + (target ? target.text : "Commitment") + '".', function () {
+        state = Data.normaliseState(JSON.parse(backup));
+        save();
+        render();
+      });
+    } else if (drop.type === "season") {
+      const backup = JSON.stringify(state);
+      const opts = { beforeId: drop.beforeId, year: drop.year };
+      if (drop.seasonId === "year") opts.horizon = "year";
+      else opts.seasonId = drop.seasonId;
+      Data.moveIntention(state, ds.id, opts);
+      save();
+      render();
+      const label = drop.seasonId === "year" ? "Whole year" : Data.getSeasonById(drop.seasonId).label;
+      showToast("Moved to " + label + ".", function () {
+        state = Data.normaliseState(JSON.parse(backup));
+        save();
+        render();
+      });
+    }
+  }
+
+  document.addEventListener("pointerdown", function (ev) {
+    const handle = ev.target.closest(".drag-handle");
+    if (!handle || dragState) return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    const item = handle.closest("[data-drag-item]");
+    if (!item) return;
+    dragState = {
+      pointerId: ev.pointerId,
+      kind: handle.dataset.dragKind,
+      id: handle.dataset.dragId,
+      item: item,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      lastX: ev.clientX,
+      lastY: ev.clientY,
+      active: false,
+      drop: null
+    };
+    try { handle.setPointerCapture(ev.pointerId); } catch (e) { /* optional */ }
+    ev.preventDefault();
+  });
+
+  document.addEventListener("pointermove", function (ev) {
+    const ds = dragState;
+    if (!ds || ev.pointerId !== ds.pointerId) return;
+    ds.lastX = ev.clientX;
+    ds.lastY = ev.clientY;
+    if (!ds.active) {
+      if (Math.hypot(ev.clientX - ds.startX, ev.clientY - ds.startY) < 6) return;
+      startDragVisual(ds);
+    }
+    ev.preventDefault();
+    moveGhost(ev.clientX, ev.clientY);
+    const vh = window.innerHeight;
+    autoScrollDir = ev.clientY < 90 ? -1 : (ev.clientY > vh - 110 ? 1 : 0);
+    updateDropTarget(ev.clientX, ev.clientY);
+  }, { passive: false });
+
+  document.addEventListener("pointerup", function (ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    finishDrag(true);
+  });
+
+  document.addEventListener("pointercancel", function (ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    finishDrag(false);
+  });
+
   // Initial render: cold open lands directly on Now with bottom nav visible (zero welcome gate!)
   render();
+
 })(window);
