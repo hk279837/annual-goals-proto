@@ -34,6 +34,13 @@
   const COMPARE_MODES = ["none", "year", "season"];
   const WALLPAPER_TONES = ["paper", "linen"];
 
+  const DEFAULT_WHO_I_WANT_TO_BE = [
+    "My identity is not tied to my work",
+    "Financially steady, never a burden on others",
+    "Present and there for family",
+    "Kind and generous, bringing happiness and value"
+  ];
+
   const SWATCHES = [
     { name: "Forest", hex: "#3F5E4D" },
     { name: "Terracotta", hex: "#B86B4B" },
@@ -593,6 +600,11 @@
 
       const def = createDefaultState();
 
+      // 0. Who I want to be (set-and-forget quiet lines, max 8)
+      const whoIWantToBe = Array.isArray(raw.whoIWantToBe)
+        ? raw.whoIWantToBe.map(function (line) { return cleanStr(line, 140); }).filter(Boolean).slice(0, 8)
+        : DEFAULT_WHO_I_WANT_TO_BE.slice();
+
       // 1. Pillars (1 to 8, unique ids)
       const seenPillars = new Set();
       const pillars = [];
@@ -790,6 +802,7 @@
       const normalised = {
         version: SCHEMA_VERSION,
         ownerName: cleanStr(raw.ownerName, 60) || "Harry",
+        whoIWantToBe: whoIWantToBe,
         pillars: pillars,
         commitments: commitments,
         intentions: intentions,

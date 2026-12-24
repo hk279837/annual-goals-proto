@@ -301,6 +301,15 @@
       html += '<p class="muted" style="margin:0;">No 10-year Commitments written yet. Add 3 to 5 in Ledger under Vision.</p>' +
         '<div><button type="button" class="btn btn-sm" data-action="jump-vision">Open Vision</button></div>';
     } else if (state.ui.showWholeVision) {
+      if (state.whoIWantToBe && state.whoIWantToBe.length > 0) {
+        html +=
+          '<div class="pillar-edit-row" style="gap:4px;">' +
+            '<span class="eyebrow">Who I want to be</span>' +
+            state.whoIWantToBe.map(function (line) {
+              return '<div class="muted" style="line-height:1.4;">' + esc(line) + '</div>';
+            }).join("") +
+          '</div>';
+      }
       html += '<div class="stack-sm">';
       activeCommitments.forEach(function (c) {
         const pillar = getPillar(c.pillarId);
@@ -332,8 +341,11 @@
         '</div>' +
         '<div class="commitment-quote">' + esc(c.text) + '</div>' +
         (servingThisSeason.length > 0
-          ? '<div class="chain-crumb"><span>This season:</span> <strong>' + esc(servingThisSeason[0].title) + '</strong></div>'
-          : '<div class="soft">No active season intention linked yet.</div>');
+          ? '<div class="chain-crumb"><span>Project this season:</span> <strong>' + esc(servingThisSeason[0].title) + '</strong></div>'
+          : '<div class="soft">No active season project linked yet.</div>') +
+        (state.whoIWantToBe && state.whoIWantToBe.length > 0
+          ? '<div class="soft" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--border);">Who I want to be: <span style="color:var(--ink);">' + esc(state.whoIWantToBe[idx % state.whoIWantToBe.length]) + '</span></div>'
+          : '');
     }
     html += '</section>';
 
@@ -781,9 +793,30 @@
       return focus === "all" || c.pillarId === focus;
     });
 
+    const whoLines = Array.isArray(state.whoIWantToBe) ? state.whoIWantToBe : [];
     let html = '<div class="stack">';
+
+    // Set-and-forget Who I want to be block (character & values, written once, zero maintenance)
     html +=
-      '<div class="row-between">' +
+      '<section class="card-linen stack-sm" aria-label="Who I want to be">' +
+        '<div class="row-between">' +
+          '<div>' +
+            '<div class="eyebrow">Who I want to be</div>' +
+            '<div class="soft">Write it once, check in, work on your projects, and live it.</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-xs btn-subtle" data-action="edit-who-to-be">Edit</button>' +
+        '</div>' +
+        (whoLines.length === 0
+          ? '<p class="muted" style="margin:0;">A few quiet lines on the person you want to be.</p>'
+          : '<div class="stack-sm" style="gap:6px;margin-top:2px;">' +
+              whoLines.map(function (line) {
+                return '<div style="font-family:var(--serif);font-size:17px;line-height:1.35;color:var(--ink);">' + esc(line) + '</div>';
+              }).join("") +
+            '</div>') +
+      '</section>';
+
+    html +=
+      '<div class="row-between" style="margin-top:4px;">' +
         '<div>' +
           '<div class="eyebrow">10-year Vision</div>' +
           '<div class="soft">3 to 5 one-line Commitments, anchored in time</div>' +
@@ -810,9 +843,9 @@
             (c.isPrivate ? '<div class="soft">Private on Lock Screen (shows cue word: <strong>' + esc(c.cueWord || "Quiet") + '</strong>)</div>' : '') +
             (c.imageDataUrl ? '<img class="memory-photo" src="' + c.imageDataUrl + '" alt="Commitment image" />' : '') +
             '<div class="divider"></div>' +
-            '<div class="eyebrow">What serves this (' + linkedIntentions.length + ')</div>' +
+            '<div class="eyebrow">Projects serving this (' + linkedIntentions.length + ')</div>' +
             (linkedIntentions.length === 0
-              ? '<div class="soft">No Year or Season intentions linked yet.</div>'
+              ? '<div class="soft">No active Season or Year projects linked yet.</div>'
               : '<div class="stack-sm">' + linkedIntentions.map(function (i) {
                   return '<div class="row-between"><span class="muted">' + esc(i.title) + '</span><span class="soft">' + i.year + '</span></div>';
                 }).join("") + '</div>') +
@@ -1232,6 +1265,21 @@
           '</div>';
       }
       body = '<div class="stack"><p class="muted" style="margin:0;">Add one line for any past year at your own pace. Unwritten years stay quietly empty.</p>' + rows + '<button type="button" class="btn btn-primary" data-action="close-sheet">Done</button></div>';
+    } else if (activeSheet === "editWhoToBe") {
+      const linesText = (state.whoIWantToBe || []).join("\n");
+      title = "Who I want to be";
+      body =
+        '<form class="stack" data-action="save-who-to-be">' +
+          '<p class="muted" style="margin:0;">Write it down once. One short line per value or character cue, up to 8 lines. Leave it alone until it changes.</p>' +
+          '<div>' +
+            '<label class="field-label" for="who-lines-input">Your lines (one per line)</label>' +
+            '<textarea id="who-lines-input" class="textarea" name="lines" style="min-height:160px;" placeholder="e.g. Present and there for family...">' + esc(linesText) + '</textarea>' +
+          '</div>' +
+          '<div class="sheet-footer">' +
+            '<button type="button" class="btn btn-subtle btn-sm" data-action="close-sheet">Cancel</button>' +
+            '<button type="submit" class="btn btn-primary">Save</button>' +
+          '</div>' +
+        '</form>';
     } else if (activeSheet === "pillarsModal") {
       title = "Edit pillars";
       body = renderInlinePillarEditor();
@@ -1461,6 +1509,8 @@
       showToast("2027 Year turn saved.");
     } else if (action === "open-fill-years") {
       openSheet("fillYears");
+    } else if (action === "edit-who-to-be") {
+      openSheet("editWhoToBe");
     } else if (action === "open-pillars-modal") {
       openSheet("pillarsModal");
     } else if (action === "close-sheet") {
@@ -2021,6 +2071,15 @@
       closeSheet();
       render();
       showToast(id ? "Intention updated." : "Intention added.");
+    } else if (action === "save-who-to-be") {
+      const fd = new FormData(form);
+      const rawText = String(fd.get("lines") || "");
+      state.whoIWantToBe = rawText.split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 8);
+      state = Data.normaliseState(state);
+      save();
+      closeSheet();
+      render();
+      showToast("Who I want to be updated.");
     } else if (action === "save-commitment") {
       const fd = new FormData(form);
       const id = form.dataset.id;
