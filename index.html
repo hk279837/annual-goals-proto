@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#FBF8F3" />
+  <meta name="theme-color" content="#F8F5EE" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Ledger" />
-  <title>Ledger | Time Spine</title>
+  <title>Ledger | Pillar Lanes</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -15,11 +15,30 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <header class="topbar" id="topbar"></header>
-    <main class="main-scroll" id="main-content" tabindex="-1"></main>
-    <nav class="bottom-nav" id="bottom-nav" aria-label="Primary places"></nav>
+    <header class="topbar" id="topbar">
+      <div class="brand-row">
+        <span class="brand-title">Ledger</span>
+        <span class="brand-sub" id="brand-sub">2027 · Mar/Apr</span>
+      </div>
+      <button type="button" class="quiet-btn" id="quiet-btn" aria-label="Quiet tools">...</button>
+    </header>
+    <main class="main-scroll" id="main-scroll" tabindex="-1"></main>
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Primary places">
+      <button type="button" class="nav-item active" data-tab="now" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="12" width="18" height="8" rx="1.5"/></svg>
+        <span>Now</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="map" aria-current="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+        <span>Map</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="wheel" aria-current="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
+        <span>Wheel</span>
+      </button>
+    </nav>
   </div>
-  <div id="sheet-root" class="sheet-root" aria-hidden="true"></div>
+  <div id="sheet-root" class="sheet-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <script src="./data.js"></script>

@@ -1,204 +1,108 @@
 (function (global) {
   "use strict";
 
-  const WIDTH = 1179;
-  const HEIGHT = 2556;
+  var WIDTH = 1179;
+  var HEIGHT = 2556;
 
-  function wrapLines(ctx, text, maxWidth) {
-    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
-    const lines = [];
-    let current = "";
-    words.forEach(function (w) {
-      const test = current ? current + " " + w : w;
-      if (ctx.measureText(test).width > maxWidth && current) {
-        lines.push(current);
-        current = w;
-      } else {
+  function wrapLines(ctx, text, maxWidth, maxLines) {
+    var words = String(text || "").split(/\s+/).filter(Boolean);
+    var lines = [];
+    var current = "";
+    for (var i = 0; i < words.length; i++) {
+      var test = current ? current + " " + words[i] : words[i];
+      if (ctx.measureText(test).width <= maxWidth) {
         current = test;
+      } else {
+        if (current) lines.push(current);
+        current = words[i];
+        if (lines.length === maxLines - 1) break;
       }
-    });
-    if (current) lines.push(current);
+    }
+    if (current && lines.length < maxLines) lines.push(current);
     return lines;
   }
 
   function drawProportionalWheel(ctx, cx, cy, maxR, pillars, values) {
-    const n = Math.max(pillars.length, 1);
-    const step = (Math.PI * 2) / n;
-    const gap = 0.045;
-    const startOffset = -Math.PI / 2;
-
-    // Guide rings
-    [5, 10].forEach(function (val) {
-      const r = maxR * Math.sqrt(val / 10);
-      ctx.save();
+    var n = Math.max(pillars.length, 1);
+    var step = (Math.PI * 2) / n;
+    [5, 10].forEach(function (ring) {
+      var r = maxR * Math.sqrt(ring / 10);
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = "#DED5C6";
-      ctx.lineWidth = val === 10 ? 2.2 : 1.5;
-      if (val !== 10) ctx.setLineDash([6, 8]);
+      ctx.strokeStyle = ring === 10 ? "#D2C8B8" : "#E6DFD2";
+      ctx.lineWidth = 2;
+      ctx.setLineDash(ring === 5 ? [8, 8] : []);
       ctx.stroke();
-      ctx.restore();
     });
+    ctx.setLineDash([]);
 
-    // Petals
     pillars.forEach(function (pillar, i) {
-      const a0 = startOffset + i * step + gap;
-      const a1 = startOffset + (i + 1) * step - gap;
-      const score = Math.max(1, Math.min(10, Number(values[pillar.id]) || 5));
-      const r = maxR * Math.sqrt(score / 10);
-
-      ctx.save();
+      var start = -Math.PI / 2 + i * step;
+      var end = start + step;
+      var score = Math.max(0, Math.min(10, Number(values && values[pillar.id]) || 6));
+      var r = maxR * Math.sqrt(score / 10);
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, r, a0, a1);
+      ctx.arc(cx, cy, r, start, end);
       ctx.closePath();
-      ctx.fillStyle = pillar.colour;
-      ctx.globalAlpha = 0.78;
+      ctx.fillStyle = pillar.colour || "#4E6E58";
+      ctx.globalAlpha = 0.72;
       ctx.fill();
-      ctx.restore();
-
-      const mid = (a0 + a1) / 2;
-      const lx = cx + (maxR + 38) * Math.cos(mid);
-      const ly = cy + (maxR + 38) * Math.sin(mid);
-      ctx.font = '500 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
-      ctx.fillStyle = "#686157";
-      ctx.textAlign = Math.cos(mid) > 0.3 ? "left" : (Math.cos(mid) < -0.3 ? "right" : "center");
-      ctx.textBaseline = "middle";
-      ctx.fillText(pillar.name, lx, ly);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#FFFDF9";
+      ctx.lineWidth = 3;
+      ctx.stroke();
     });
-
-    // Centre dot
-    ctx.beginPath();
-    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFFDF9";
-    ctx.fill();
-    ctx.strokeStyle = "#DED5C6";
-    ctx.lineWidth = 2;
-    ctx.stroke();
   }
 
   function renderWallpaper(canvas, state) {
-    if (!canvas) return;
+    if (!canvas || !state) return;
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
-    const ctx = canvas.getContext("2d");
+    var ctx = canvas.getContext("2d");
+    var D = global.LedgerData;
 
-    const prefs = state.ui.wallpaperPrefs || {};
-    const isLinen = prefs.tone === "linen";
-    const bg = isLinen ? "#F4EFE6" : "#FBF8F3";
-    const cardBg = isLinen ? "#FBF8F3" : "#F4EFE6";
-    const ink = "#24201B";
-    const muted = "#686157";
-    const soft = "#91887C";
-    const border = "#E2DACD";
-    const accent = "#3F5E4D";
-
-    ctx.fillStyle = bg;
+    ctx.fillStyle = "#F8F5EE";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Subtle paper border
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(48, 48, WIDTH - 96, HEIGHT - 96);
-
-    // Top 30% (0..780) intentionally clear for iOS Lock Screen clock & date
-    const year = state.ui.cursorYear || global.LedgerData.CURRENT_YEAR;
-    const seasonId = state.ui.cursorSeasonId || global.LedgerData.CURRENT_SEASON_ID;
-    const season = global.LedgerData.getSeasonById(seasonId);
-    const seasonRec = global.LedgerData.ensureSeason(state, year, seasonId);
-
-    const padX = 96;
-    const contentW = WIDTH - padX * 2;
-    let y = 820;
-
-    // Eyebrow
-    ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
-    ctx.fillStyle = soft;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillText(year + "  |  SEASON " + season.num + ", " + season.label.toUpperCase(), padX, y);
-    y += 70;
-
-    // Optional 10-year Commitment (strictly respects private flag -> cue word only!)
-    if (prefs.showCommitment) {
-      const commitment = state.commitments.find(function (c) { return c.id === prefs.commitmentId; }) || state.commitments[0];
-      if (commitment) {
-        const displayLine = commitment.isPrivate
-          ? (commitment.cueWord || "Quiet commitment")
-          : commitment.text;
-        const caption = commitment.isPrivate
-          ? "PRIVATE CUE  |  " + commitment.anchorYear
-          : "VISION  |  " + commitment.anchorYear;
-
-        ctx.fillStyle = cardBg;
-        ctx.fillRect(padX - 20, y - 44, contentW + 40, 178);
-        ctx.strokeStyle = border;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(padX - 20, y - 44, contentW + 40, 178);
-
-        ctx.font = '600 21px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
-        ctx.fillStyle = accent;
-        ctx.fillText(caption, padX + 12, y - 2);
-
-        ctx.font = '500 54px "Iowan Old Style", "Palatino Linotype", Georgia, serif';
-        ctx.fillStyle = ink;
-        const cLines = wrapLines(ctx, displayLine, contentW - 24);
-        cLines.slice(0, 2).forEach(function (line, idx) {
-          ctx.fillText(line, padX + 12, y + 62 + idx * 58);
-        });
-        y += 196;
-      }
-    }
-
-    // Active season intentions (excluding privateOnLockScreen)
-    if (prefs.showSeasonIntentions) {
-      const activeItems = state.intentions.filter(function (item) {
-        return item.year === year &&
-          (item.seasonId === seasonId || item.horizon === "year") &&
-          item.status === "active" &&
-          !item.privateOnLockScreen;
-      }).slice(0, 4);
-
-      if (activeItems.length > 0) {
-        ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
-        ctx.fillStyle = soft;
-        ctx.fillText("THIS SEASON", padX, y);
-        y += 46;
-
-        activeItems.forEach(function (item) {
-          const pillar = state.pillars.find(function (p) { return p.id === item.pillarId; });
-          ctx.beginPath();
-          ctx.arc(padX + 10, y - 12, 8, 0, Math.PI * 2);
-          ctx.fillStyle = pillar ? pillar.colour : accent;
-          ctx.fill();
-
-          ctx.font = '400 34px "Iowan Old Style", "Palatino Linotype", Georgia, serif';
-          ctx.fillStyle = ink;
-          const lines = wrapLines(ctx, item.title, contentW - 44);
-          lines.slice(0, 2).forEach(function (line, idx) {
-            ctx.fillText(line, padX + 34, y + idx * 42);
-          });
-          y += lines.slice(0, 2).length * 42 + 26;
-        });
-      }
-    }
-
-    // Optional proportional Wheel at bottom half
-    if (prefs.showWheel) {
-      const wheelY = Math.max(y + 230, 1980);
-      drawProportionalWheel(ctx, WIDTH / 2, wheelY, 210, state.pillars, seasonRec.wheel);
-    }
-
-    // Quiet footer
-    ctx.font = '400 22px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
-    ctx.fillStyle = soft;
+    var y = 620;
+    ctx.fillStyle = "#6F685E";
     ctx.textAlign = "center";
-    ctx.fillText("Ledger  |  Local on this phone", WIDTH / 2, HEIGHT - 84);
+    ctx.font = "600 32px -apple-system, BlinkMacSystemFont, sans-serif";
+    var seasonLabel = D ? D.seasonFull(state.activeSeason) : "Mar/Apr";
+    ctx.fillText("LEDGER  ·  2027  ·  " + seasonLabel.toUpperCase(), WIDTH / 2, y);
+    y += 100;
+
+    var active = (state.projects || []).filter(function (p) { return p.status === "Active"; }).slice(0, 6);
+    ctx.textAlign = "left";
+    var leftX = 140;
+    active.forEach(function (item) {
+      var pillar = (state.pillars || []).find(function (p) { return p.id === item.pillarId; });
+      ctx.beginPath();
+      ctx.arc(leftX + 12, y - 10, 10, 0, Math.PI * 2);
+      ctx.fillStyle = pillar ? pillar.colour : "#4E6E58";
+      ctx.fill();
+      ctx.fillStyle = "#24211D";
+      ctx.font = "500 36px -apple-system, BlinkMacSystemFont, sans-serif";
+      var line = wrapLines(ctx, item.title, WIDTH - 320, 1)[0] || "";
+      ctx.fillText(line, leftX + 44, y);
+      y += 74;
+    });
+
+    var snaps = Array.isArray(state.wheelSnapshots) ? state.wheelSnapshots : [];
+    var latest = snaps[snaps.length - 1];
+    var scores = latest ? latest.scores : {};
+    drawProportionalWheel(ctx, WIDTH / 2, Math.max(y + 260, 1940), 210, state.pillars || [], scores);
+  }
+
+  function wallpaperDataURL(canvas) {
+    return canvas ? canvas.toDataURL("image/png") : "";
   }
 
   global.LedgerWallpaper = {
     WIDTH: WIDTH,
     HEIGHT: HEIGHT,
-    renderWallpaper: renderWallpaper
+    renderWallpaper: renderWallpaper,
+    wallpaperDataURL: wallpaperDataURL
   };
 })(window);
